@@ -14,6 +14,9 @@ public sealed record TelemetrySnapshot(
     bool Connected,
     bool Paused)
 {
+    public bool Simulated { get; init; }
+    public VehicleTelemetry? Vehicle { get; init; }
+
     public static TelemetrySnapshot Disconnected { get; } = new(
         Sequence: 0,
         Timestamp: DateTimeOffset.UnixEpoch,
@@ -21,3 +24,14 @@ public sealed record TelemetrySnapshot(
         Connected: false,
         Paused: false);
 }
+
+public sealed record VehicleTelemetry(
+    double SpeedKph,
+    int EngineRpm,
+    int Gear,
+    double FuelPercent,
+    double Steering,
+    double Throttle,
+    double Brake,
+    bool LeftIndicator,
+    bool RightIndicator);

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SCS Telemetry Hub · Dashboard</title>
+    <style>
+        :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10151b; color: #eef4fa; }
+        body { margin: 0; }
+        main { max-width: 52rem; padding: 2rem 1rem; margin: auto; }
+        h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.4rem); }
+        #status { color: #b7c8d8; margin-bottom: 1.5rem; }
+        dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; margin: 0; }
+        dl > div, .speed { background: #19232d; border: 1px solid #344554; border-radius: .75rem; padding: 1rem; }
+        dt { color: #b7c8d8; }
+        dd { margin: .25rem 0 0; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+        .speed { margin-bottom: .75rem; }
+        .speed p { margin: .25rem 0 0; color: #86ead3; font-size: clamp(2.5rem, 9vw, 4.5rem); font-variant-numeric: tabular-nums; }
+        .speed small { font-size: .95rem; }
+        .indicators { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+        .indicators span { padding: .5rem .75rem; border: 1px solid #526677; border-radius: .5rem; }
+        .indicators .on { background: #86ead3; color: #10151b; }
+        #timestamp { color: #b7c8d8; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>SCS Telemetry Hub</h1>
+        <p id="status" role="status">Verbinding maken…</p>
+        <section class="speed" aria-label="Snelheid">
+            Snelheid
+            <p><span id="speed">—</span> <small>km/h</small></p>
+        </section>
+        <dl>
+            <div><dt>Toerental</dt><dd id="rpm">—</dd></div>
+            <div><dt>Versnelling</dt><dd id="gear">—</dd></div>
+            <div><dt>Brandstof</dt><dd id="fuel">—</dd></div>
+            <div><dt>Stuurstand</dt><dd id="steering">—</dd></div>
+            <div><dt>Gas</dt><dd id="throttle">—</dd></div>
+            <div><dt>Rem</dt><dd id="brake">—</dd></div>
+        </dl>
+        <div class="indicators" aria-label="Richtingaanwijzers">
+            <span id="left">← Links</span>
+            <span id="right">Rechts →</span>
+        </div>
+        <p id="timestamp"></p>
+    </main>
+    <script>
+        const status = document.getElementById('status');
+        const fields = Object.fromEntries(
+            ['speed', 'rpm', 'gear', 'fuel', 'steering', 'throttle', 'brake', 'left', 'right', 'timestamp']
+                .map(id => [id, document.getElementById(id)])
+        );
+        const decimal = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
+        const streamUrl = new URL('/api/v1/stream', location.href);
+        streamUrl.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+
+        function render(snapshot, live) {
+            const vehicle = snapshot?.connected ? snapshot.vehicle : null;
+            const source = snapshot?.simulated ? 'Demomodus · ETS2' : 'Gametelemetrie';
+            const connection = live ? 'WebSocket verbonden' : 'WebSocket verbinden…';
+            const message = vehicle
+                ? source + ' · ' + connection
+                : connection + ' · Wachten op rijdata. Zet de server in demomodus om te testen.';
+            if (status.textContent !== message) {
+                status.textContent = message;
+            }
+
+            fields.speed.textContent = vehicle ? decimal.format(vehicle.speedKph) : '—';
+            fields.rpm.textContent = vehicle ? decimal.format(vehicle.engineRpm) + ' rpm' : '—';
+            fields.gear.textContent = vehicle ? (vehicle.gear === 0 ? 'N' : vehicle.gear) : '—';
+            fields.fuel.textContent = vehicle ? decimal.format(vehicle.fuelPercent) + '%' : '—';
+            fields.steering.textContent = vehicle ? decimal.format(vehicle.steering * 100) + '%' : '—';
+            fields.throttle.textContent = vehicle ? decimal.format(vehicle.throttle * 100) + '%' : '—';
+            fields.brake.textContent = vehicle ? decimal.format(vehicle.brake * 100) + '%' : '—';
+            fields.left.classList.toggle('on', vehicle?.leftIndicator === true);
+            fields.right.classList.toggle('on', vehicle?.rightIndicator === true);
+            fields.timestamp.textContent = vehicle
+                ? 'Laatste update ' + new Date(snapshot.timestamp).toLocaleTimeString('nl-NL')
+                : '';
+        }
+
+        function connect() {
+            const socket = new WebSocket(streamUrl);
+            const timeout = setTimeout(() => socket.close(), 5000);
+            socket.addEventListener('message', event => {
+                clearTimeout(timeout);
+                render(JSON.parse(event.data), true);
+            });
+            socket.addEventListener('close', () => {
+                clearTimeout(timeout);
+                render(null, false);
+                status.textContent = 'Verbinding verbroken. Opnieuw verbinden…';
+                setTimeout(connect, 1500);
+            });
+        }
+
+        async function start() {
+            try {
+                const response = await fetch('/api/v1/telemetry', { signal: AbortSignal.timeout(2000) });
+                if (response.ok) {
+                    render(await response.json(), false);
+                }
+            } catch {
+                status.textContent = 'REST-snapshot niet beschikbaar. WebSocket verbinden…';
+            }
+            connect();
+        }
+
+        start();
+    </script>
+</body>
+</html>

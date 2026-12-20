@@ -1,6 +1,7 @@
 using System.Net.WebSockets;
 using System.Text.Json;
 using SCSTelemetryHub.Core;
+using SCSTelemetryHub.Server;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,8 +10,17 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
 });
 builder.Services.AddSingleton<TelemetrySnapshotStore>();
+if (builder.Configuration.GetValue<bool>("Telemetry:Demo"))
+{
+    builder.Services.AddHostedService<DemoTelemetryService>();
+}
 
 var app = builder.Build();
+
+if (Directory.Exists(app.Environment.WebRootPath))
+{
+    app.UseStaticFiles();
+}
 
 app.UseWebSockets(new WebSocketOptions
 {

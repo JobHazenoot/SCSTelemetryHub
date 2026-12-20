@@ -71,6 +71,39 @@ Initial endpoints:
 - `GET /api/v1/telemetry`
 - `WS /api/v1/stream`
 
+## Dashboard development with demo telemetry
+
+Start the server from the repository root with demo mode enabled:
+
+```powershell
+dotnet run --project src/SCSTelemetryHub.Server -- --Telemetry:Demo=true --urls http://localhost:5180
+```
+
+In Visual Studio, you can also set `Telemetry__Demo=true` as an environment
+variable in the server's debug profile. Demo mode is off by default.
+
+Open [the demo dashboard](http://localhost:5180/dashboard.html) to see the
+live stream. You can put your own HTML, CSS and JavaScript in
+`src/SCSTelemetryHub.Server/wwwroot`. Serving these files from the same
+origin lets the page use the API directly:
+
+```javascript
+const snapshot = await fetch('/api/v1/telemetry').then(response => response.json());
+console.log(snapshot.vehicle?.speedKph);
+
+const streamUrl = new URL('/api/v1/stream', location.href);
+streamUrl.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+const stream = new WebSocket(streamUrl);
+stream.onmessage = ({ data }) => console.log(JSON.parse(data).vehicle);
+```
+
+Both endpoints return the same snapshot format. In demo mode, `simulated`
+is true and `vehicle` contains speed in km/h, engine RPM, gear (0 for
+neutral), fuel level (0–100), steering (−1 left to +1 right), throttle and
+brake (0–1), and the blinking left and right indicators. The simulated
+ETS2 drive repeats every 40 seconds. With demo mode off, the current server
+returns a disconnected snapshot with `simulated: false` and `vehicle: null`.
+
 ## License
 
 SCS Telemetry Hub is licensed under the [MIT License](LICENSE).
