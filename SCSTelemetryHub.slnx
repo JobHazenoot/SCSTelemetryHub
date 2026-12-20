@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SCSTelemetryHub.Core/SCSTelemetryHub.Core.csproj" />
+    <Project Path="src/SCSTelemetryHub.Protocol/SCSTelemetryHub.Protocol.csproj" />
+    <Project Path="src/SCSTelemetryHub.Server/SCSTelemetryHub.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SCSTelemetryHub.Core.Tests/SCSTelemetryHub.Core.Tests.csproj" />
+    <Project Path="tests/SCSTelemetryHub.Protocol.Tests/SCSTelemetryHub.Protocol.Tests.csproj" />
+  </Folder>
+</Solution>

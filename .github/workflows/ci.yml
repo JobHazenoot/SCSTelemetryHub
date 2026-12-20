@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet restore SCSTelemetryHub.slnx
+      - run: dotnet build SCSTelemetryHub.slnx --configuration Release --no-restore
+      - run: dotnet test SCSTelemetryHub.slnx --configuration Release --no-build
+
+  native:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B out/build/ci -A x64
+      - run: cmake --build out/build/ci --config Release

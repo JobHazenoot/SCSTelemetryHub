@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+**/.vs/
+**/out/
+**/build/
+.idea/
+.vscode/
+*.user
+*.suo
+*.VC.db
+*.VC.VC.opendb
+node_modules/
+dist/
+coverage/
+external/scs-sdk/
+*.log
+*.user.json
