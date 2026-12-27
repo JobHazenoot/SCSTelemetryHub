@@ -2,7 +2,7 @@
 
 ## Design goals
 
-- Keep all game-process work bounded, deterministic, and allocation-free.
+- Keep the game-process workload small and keep networking in the server.
 - Keep the native plugin independent from HTTP, JSON, and user-interface code.
 - Version the binary boundary before adding the full telemetry schema.
 - Preserve compatibility within a protocol major version.
@@ -14,10 +14,11 @@
 
 ### Native plugin
 
-The C++ plugin subscribes to official SCS SDK channels and events. It writes
-the latest state to a double-buffered shared-memory snapshot and appends
-one-shot gameplay events to a bounded ring buffer. It never performs network
-or file-system work from an SDK callback.
+The C++ plugin subscribes to the SDK 1.17 channel catalog, plus configuration,
+gameplay and frame events. Indexed subscriptions follow runtime wheel and
+selector counts. The plugin assembles a snapshot roughly every 100 ms at
+frame end and skips the write if the server is reading. SDK callbacks
+perform no network or disk I/O.
 
 ### Shared-memory protocol
 
@@ -25,13 +26,20 @@ Every mapping starts with a fixed header containing a magic value, protocol
 version, structure sizes, sequence number, timestamp, and capability flags.
 Readers must validate the header before accessing the snapshot.
 
-The initial Windows mapping name is `Local\\SCSTelemetryHub.v1`.
+ETS2 uses `Local\SCSTelemetryHub.v1.ets2` and ATS uses
+`Local\SCSTelemetryHub.v1.ats`. Each has a named mutex with a `.lock`
+suffix so the server can copy a complete snapshot before interpreting it.
+Protocol 1.1 appends a length-prefixed UTF-8 JSON object after the fixed vehicle
+snapshot. The server validates the length before reading. The existing binary
+prefix allows the server to read basic snapshots from older plugins.
 
 ### Server
 
-The ASP.NET Core server owns the public API. A background service will read
-validated snapshots, map native values to the public model, retain events,
-and broadcast updates with backpressure.
+The ASP.NET Core server owns the public API. A background service polls the
+game mappings and publishes validated snapshots to the shared store. If both
+games are connected, the server prefers an unpaused game, then the freshest
+snapshot. The server reports disconnected if no recent snapshot is available.
+Demo mode fills the same store with simulated snapshots instead.
 
 ### Dashboard
 

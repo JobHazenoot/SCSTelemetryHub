@@ -14,6 +14,10 @@ if (builder.Configuration.GetValue<bool>("Telemetry:Demo"))
 {
     builder.Services.AddHostedService<DemoTelemetryService>();
 }
+else if (OperatingSystem.IsWindows())
+{
+    builder.Services.AddHostedService<LiveTelemetryService>();
+}
 
 var app = builder.Build();
 

@@ -1,14 +1,17 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 #include <type_traits>
 
 namespace scs_telemetry_hub
 {
 inline constexpr std::uint32_t protocol_magic = 0x53435448U;
 inline constexpr std::uint16_t protocol_major = 1U;
-inline constexpr std::uint16_t protocol_minor = 0U;
-inline constexpr wchar_t windows_mapping_name[] = L"Local\\SCSTelemetryHub.v1";
+inline constexpr std::uint16_t protocol_minor = 1U;
+inline constexpr std::size_t sdk_json_capacity = 4 * 1024 * 1024;
+inline constexpr wchar_t ets2_mapping_name[] = L"Local\\SCSTelemetryHub.v1.ets2";
+inline constexpr wchar_t ats_mapping_name[] = L"Local\\SCSTelemetryHub.v1.ats";
 
 enum class telemetry_capabilities : std::uint64_t
 {
@@ -19,7 +22,8 @@ enum class telemetry_capabilities : std::uint64_t
     navigation = 1ULL << 3,
     job = 1ULL << 4,
     gameplay_events = 1ULL << 5,
-    input_devices = 1ULL << 6
+    input_devices = 1ULL << 6,
+    sdk_output = 1ULL << 7
 };
 
 struct telemetry_header
@@ -36,4 +40,39 @@ struct telemetry_header
 
 static_assert(std::is_standard_layout_v<telemetry_header>);
 static_assert(sizeof(telemetry_header) == 40);
+
+enum snapshot_flags : std::uint32_t
+{
+    paused = 1U << 0,
+    vehicle_present = 1U << 1,
+    left_indicator = 1U << 2,
+    right_indicator = 1U << 3
+};
+
+struct telemetry_snapshot
+{
+    std::uint32_t game;
+    std::uint32_t flags;
+    float speed_mps;
+    float engine_rpm;
+    std::int32_t gear;
+    float fuel_liters;
+    float fuel_capacity_liters;
+    float steering;
+    float throttle;
+    float brake;
+};
+
+struct telemetry_mapping
+{
+    telemetry_header header;
+    telemetry_snapshot snapshot;
+    std::uint32_t sdk_json_size;
+    char sdk_json[sdk_json_capacity];
+};
+
+static_assert(sizeof(telemetry_snapshot) == 40);
+static_assert(offsetof(telemetry_mapping, snapshot) == 40);
+static_assert(offsetof(telemetry_mapping, sdk_json_size) == 80);
+static_assert(offsetof(telemetry_mapping, sdk_json) == 84);
 } // namespace scs_telemetry_hub

@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace SCSTelemetryHub.Core;
 
 public enum GameId
@@ -16,6 +19,9 @@ public sealed record TelemetrySnapshot(
 {
     public bool Simulated { get; init; }
     public VehicleTelemetry? Vehicle { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonElement? Sdk { get; init; }
 
     public static TelemetrySnapshot Disconnected { get; } = new(
         Sequence: 0,

@@ -6,8 +6,15 @@ public static class TelemetryProtocol
 {
     public const uint Magic = 0x53435448; // "SCTH"
     public const ushort MajorVersion = 1;
-    public const ushort MinorVersion = 0;
+    public const ushort MinorVersion = 1;
     public const string WindowsMappingName = @"Local\SCSTelemetryHub.v1";
+    public const string Ets2MappingName = WindowsMappingName + ".ets2";
+    public const string AtsMappingName = WindowsMappingName + ".ats";
+    public const int HeaderSize = 40;
+    public const int SnapshotSize = 40;
+    public const int SdkJsonSizeOffset = HeaderSize + SnapshotSize;
+    public const int SdkJsonOffset = SdkJsonSizeOffset + sizeof(uint);
+    public const int SdkJsonCapacity = 4 * 1024 * 1024;
 }
 
 [Flags]
@@ -20,7 +27,8 @@ public enum TelemetryCapabilities : ulong
     Navigation = 1UL << 3,
     Job = 1UL << 4,
     GameplayEvents = 1UL << 5,
-    InputDevices = 1UL << 6
+    InputDevices = 1UL << 6,
+    SdkOutput = 1UL << 7
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
@@ -34,4 +42,28 @@ public struct TelemetryHeader
     public ulong Sequence;
     public long TimestampUnixMicroseconds;
     public TelemetryCapabilities Capabilities;
+}
+
+[Flags]
+public enum SnapshotFlags : uint
+{
+    Paused = 1U << 0,
+    VehiclePresent = 1U << 1,
+    LeftIndicator = 1U << 2,
+    RightIndicator = 1U << 3
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 8)]
+public struct NativeTelemetrySnapshot
+{
+    public uint Game;
+    public SnapshotFlags Flags;
+    public float SpeedMetersPerSecond;
+    public float EngineRpm;
+    public int Gear;
+    public float FuelLiters;
+    public float FuelCapacityLiters;
+    public float Steering;
+    public float Throttle;
+    public float Brake;
 }

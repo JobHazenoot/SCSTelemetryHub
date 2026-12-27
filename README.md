@@ -14,14 +14,14 @@ The project is in its initial foundation phase. The repository currently
 contains:
 
 - a versioned shared-memory protocol;
-- a native C++ plugin scaffold;
+- a native Windows x64 plugin for ETS2 and ATS;
 - an ASP.NET Core server targeting .NET 10 LTS;
 - REST health and telemetry endpoints;
 - a WebSocket telemetry stream;
 - unit tests and continuous integration.
 
-The native scaffold is not yet a loadable SCS telemetry plugin. Integration
-with the official SDK is the next milestone.
+Live snapshots include the dashboard fields and the official SDK output.
+A profile with a configured vehicle is needed for the driving channels.
 
 ## Architecture
 
@@ -51,12 +51,56 @@ dotnet build SCSTelemetryHub.slnx --configuration Release
 dotnet test SCSTelemetryHub.slnx --configuration Release
 ```
 
-Configure the native scaffold from Visual Studio or with CMake:
+Download the [official SCS Telemetry SDK 1.17](https://modding.scssoft.com/wiki/Documentation/Engine/SDK/Telemetry)
+and extract it into `external/scs-sdk`. The plugin build expects
+`external/scs-sdk/include/scssdk_telemetry.h` and retains the SDK license
+alongside the DLL. Use `SCS_SDK_ROOT` to configure another SDK location.
+Build the native plugin from Visual Studio or with CMake:
 
 ```powershell
 cmake --preset windows-x64
 cmake --build --preset windows-x64-release
 ```
+
+## Live telemetry on Windows
+
+1. Close ETS2 and ATS. Copy `scs-telemetry-hub.dll` from
+   `out/build/windows-x64/native/SCSTelemetryHub.Plugin/Release` to each
+   game's `bin/win_x64/plugins` folder. Create the folder if needed.
+2. Start the server in live mode:
+
+   ```powershell
+   dotnet run --project src/SCSTelemetryHub.Server -- --urls http://localhost:5180
+   ```
+
+3. Start either game, acknowledge the SDK prompt if it appears, and load a
+   profile with a vehicle. Open the [dashboard](http://localhost:5180/dashboard.html)
+   or the [JSON snapshot](http://localhost:5180/api/v1/telemetry).
+   Live snapshots show `simulated: false` and `game: 1` for ETS2 or `game: 2` for ATS.
+
+### Full SDK output
+
+The REST snapshot and WebSocket messages include an `sdk` object when the
+updated plugin is connected:
+
+- `channels` holds the official channel names and SDK units. Indexed channels
+  have objects keyed by index, such as `sdk.channels["trailer.0.wheel.on_ground"]["0"]`.
+- `configurations` holds the latest attributes per SDK configuration ID. This
+  includes truck, trailers, controls, cargo jobs and game-specific jobs when sent.
+  An empty object means the SDK cleared that configuration.
+- `frame` contains the SDK's frame flags and clocks. Placement channels have
+  `position` and `orientation` objects. Directions and angles retain SDK units.
+- `events` holds up to the latest 128 gameplay events, each with its ID,
+  sequence and SDK attributes. Use `sessionStartedUnixMicroseconds` and the
+  event's `sequence` to deduplicate across snapshots. `eventSequence` is the
+  latest event number. Gaps after reconnecting indicate events have aged out.
+
+The plugin subscribes to all 109 documented SDK 1.17 channel definitions and
+expands trailer channels up to the SDK limit. Channels are included when the
+game supplies a value, including real zeroes and false values. The SDK
+documentation in the download lists the meaning, unit and availability of
+each value. The `vehicle` object still provides the original dashboard units.
+Demo mode continues to supply the original simulated dashboard fields.
 
 ## Run
 

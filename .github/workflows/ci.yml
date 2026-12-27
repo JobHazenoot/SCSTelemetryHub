@@ -25,5 +25,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Fetch official SCS Telemetry SDK 1.17
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP scs_sdk_1_17.zip
+          Invoke-WebRequest https://download.eurotrucksimulator2.com/scs_sdk_1_17.zip -OutFile $archive
+          Expand-Archive $archive external/scs-sdk
       - run: cmake -S . -B out/build/ci -A x64
       - run: cmake --build out/build/ci --config Release
