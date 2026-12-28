@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
+using static SCSTelemetryHub.Tray.UiLanguage;
+
 namespace SCSTelemetryHub.Tray;
 
 internal sealed class HubTray : ApplicationContext
@@ -20,12 +22,12 @@ internal sealed class HubTray : ApplicationContext
     private readonly NotifyIcon _icon;
     private readonly ContextMenuStrip _menu = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 2000 };
-    private readonly Label _serverStatus = new() { AutoSize = true, Text = "Server controleren…" };
-    private readonly CheckBox _demo = new() { AutoSize = true, Text = "Start in demomodus" };
-    private readonly Button _start = new() { AutoSize = true, Text = "Server starten" };
-    private readonly Button _stop = new() { AutoSize = true, Text = "Server stoppen", Enabled = false };
-    private readonly ToolStripMenuItem _menuStart = new("Server starten");
-    private readonly ToolStripMenuItem _menuStop = new("Server stoppen") { Enabled = false };
+    private readonly Label _serverStatus = new() { AutoSize = true, Text = T("CheckingServer") };
+    private readonly CheckBox _demo = new() { AutoSize = true, Text = T("DemoMode") };
+    private readonly Button _start = new() { AutoSize = true, Text = T("StartServer") };
+    private readonly Button _stop = new() { AutoSize = true, Text = T("StopServer"), Enabled = false };
+    private readonly ToolStripMenuItem _menuStart = new(T("StartServer"));
+    private readonly ToolStripMenuItem _menuStop = new(T("StopServer")) { Enabled = false };
     private ServerSnapshot? _snapshot;
     private bool _refreshing;
     private bool _busy;
@@ -34,12 +36,13 @@ internal sealed class HubTray : ApplicationContext
     public HubTray()
     {
         BuildWindow();
-        _menu.Items.Add("Status tonen", null, (_, _) => ShowWindow());
-        _menu.Items.Add("Dashboard openen", null, (_, _) => OpenDashboard());
+        _menu.Items.Add(T("ShowStatus"), null, (_, _) => ShowWindow());
+        _menu.Items.Add(T("OpenDashboard"), null, (_, _) => OpenDashboard());
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.AddRange([_menuStart, _menuStop]);
+        _menu.Items.Add(CreateLanguageMenu());
         _menu.Items.Add(new ToolStripSeparator());
-        _menu.Items.Add("Afsluiten", null, async (_, _) => await QuitAsync());
+        _menu.Items.Add(T("Exit"), null, async (_, _) => await QuitAsync());
         _menuStart.Click += (_, _) => StartServer();
         _menuStop.Click += async (_, _) => await StopServerAsync();
         _icon = new NotifyIcon
@@ -55,6 +58,33 @@ internal sealed class HubTray : ApplicationContext
         _window.Shown += async (_, _) => await RefreshAsync();
         _timer.Start();
         ShowWindow();
+    }
+
+    private ToolStripMenuItem CreateLanguageMenu()
+    {
+        var menu = new ToolStripMenuItem(T("Language"));
+        AddChoice(T("WindowsLanguage"), "");
+        AddChoice("English", "en");
+        AddChoice("Nederlands", "nl");
+        return menu;
+
+        void AddChoice(string label, string language)
+        {
+            var item = new ToolStripMenuItem(label)
+            {
+                Checked = UiLanguage.Preference == language,
+                Tag = language
+            };
+            item.Click += (_, _) => ShowAction(() =>
+            {
+                if (UiLanguage.Preference == language) return;
+                UiLanguage.Save(language);
+                foreach (ToolStripMenuItem choice in menu.DropDownItems)
+                    choice.Checked = (string?)choice.Tag == UiLanguage.Preference;
+                ShowMessage(T("LanguageSaved"));
+            });
+            menu.DropDownItems.Add(item);
+        }
     }
 
     private void BuildWindow()
@@ -79,9 +109,9 @@ internal sealed class HubTray : ApplicationContext
         layout.Controls.Add(_serverStatus);
         _start.Click += (_, _) => StartServer();
         _stop.Click += async (_, _) => await StopServerAsync();
-        var open = new Button { AutoSize = true, Text = "Dashboard openen" };
+        var open = new Button { AutoSize = true, Text = T("OpenDashboard") };
         open.Click += (_, _) => OpenDashboard();
-        var copy = new Button { AutoSize = true, Text = "URL kopiëren" };
+        var copy = new Button { AutoSize = true, Text = T("CopyUrl") };
         copy.Click += (_, _) => ShowAction(() => Clipboard.SetText(ServerProcess.DashboardUrl));
         layout.Controls.Add(ButtonRow(_start, _stop, open, copy));
         layout.Controls.Add(_demo);
@@ -90,9 +120,9 @@ internal sealed class HubTray : ApplicationContext
         {
             var status = new Label { AutoSize = true };
             var path = new Label { AutoEllipsis = true, Dock = DockStyle.Fill, Height = 20 };
-            var install = new Button { AutoSize = true, Text = "Plugin installeren" };
+            var install = new Button { AutoSize = true, Text = T("InstallPlugin") };
             install.Click += (_, _) => InstallPlugin(game);
-            var browse = new Button { AutoSize = true, Text = "Map kiezen…" };
+            var browse = new Button { AutoSize = true, Text = T("Browse") };
             browse.Click += (_, _) => ChooseDirectory(game);
             _games.Add(game.Id, new GameRow(status, path, install));
             layout.Controls.Add(new Label { AutoSize = true, Text = game.Name, Margin = new Padding(3, 10, 3, 1) });
@@ -144,7 +174,7 @@ internal sealed class HubTray : ApplicationContext
     {
         using var picker = new FolderBrowserDialog
         {
-            Description = $"Kies de hoofdmap van {game.Name}",
+            Description = T("ChooseGameFolder", game.Name),
             UseDescriptionForTitle = true,
             SelectedPath = _games[game.Id].Directory ?? "",
             ShowNewFolderButton = false
@@ -152,7 +182,7 @@ internal sealed class HubTray : ApplicationContext
         if (picker.ShowDialog(_window) != DialogResult.OK) return;
         if (!game.IsInstalledAt(picker.SelectedPath))
         {
-            ShowMessage($"In deze map is bin\\win_x64\\{game.Executable}.exe niet gevonden.");
+            ShowMessage(T("GameExeMissing", Path.Combine("bin", "win_x64", game.Executable + ".exe")));
             return;
         }
 
@@ -168,8 +198,8 @@ internal sealed class HubTray : ApplicationContext
         {
             bool installed = GameSupport.Install(game, directory);
             ShowMessage(installed
-                ? $"Plugin geïnstalleerd voor {game.ShortName}. Start het spel om verbinding te maken."
-                : $"Voor {game.ShortName} is deze pluginversie al geïnstalleerd.");
+                ? T("PluginInstalled", game.ShortName)
+                : T("PluginUpToDate", game.ShortName));
         });
         RenderStatus();
     }
@@ -222,13 +252,13 @@ internal sealed class HubTray : ApplicationContext
         bool owned = _server.IsOwned;
         _serverStatus.Text = (_busy, owned, _snapshot) switch
         {
-            (true, _, _) => "Server stoppen…",
-            (_, true, null) => "Server starten…",
-            (_, true, { Simulated: true }) => "Server actief · demomodus",
-            (_, true, _) => "Server actief · live",
-            (_, false, { Simulated: true }) => "Server draait buiten het systeemvak · demomodus",
-            (_, false, not null) => "Server draait buiten het systeemvak",
-            _ => _server.ExitMessage?.Split(Environment.NewLine)[0] ?? "Server gestopt"
+            (true, _, _) => T("Stopping"),
+            (_, true, null) => T("Starting"),
+            (_, true, { Simulated: true }) => T("ServerDemo"),
+            (_, true, _) => T("ServerLive"),
+            (_, false, { Simulated: true }) => T("ExternalDemo"),
+            (_, false, not null) => T("ExternalLive"),
+            _ => _server.ExitMessage?.Split(Environment.NewLine)[0] ?? T("ServerStopped")
         };
         _start.Enabled = _menuStart.Enabled = !_busy && !owned && _snapshot is null;
         _stop.Enabled = _menuStop.Enabled = !_busy && owned;
@@ -238,9 +268,9 @@ internal sealed class HubTray : ApplicationContext
         {
             var row = _games[game.Id];
             bool installed = row.Directory is { } directory && GameSupport.HasPlugin(game, directory);
-            row.Path.Text = row.Directory ?? "Installatiemap onbekend";
+            row.Path.Text = row.Directory ?? T("UnknownFolder");
             row.Install.Enabled = row.Directory is not null;
-            row.Install.Text = installed ? "Plugin bijwerken" : "Plugin installeren";
+            row.Install.Text = installed ? T("UpdatePlugin") : T("InstallPlugin");
             row.Status.Text = DescribeGame(game, row.Directory, installed);
         }
     }
@@ -250,16 +280,16 @@ internal sealed class HubTray : ApplicationContext
         if (_snapshot is { Connected: true, Simulated: false } sample && sample.Game == game.Id)
         {
             if (sample.Vehicle is null || sample.Vehicle.Value.ValueKind == System.Text.Json.JsonValueKind.Null)
-                return "Verbonden · wacht op voertuig";
-            return sample.Paused ? "Verbonden · gepauzeerd" : "Verbonden · live rijdata";
+                return T("WaitingForVehicle");
+            return sample.Paused ? T("Paused") : T("LiveTelemetry");
         }
 
-        if (directory is null) return "Spelmap niet gevonden";
-        if (!installed) return "Spel gevonden · plugin ontbreekt";
-        if (!game.IsRunning()) return "Plugin geïnstalleerd · spel gesloten";
-        if (_snapshot is null) return "Spel draait · server gestopt";
-        if (_snapshot.Simulated) return "Spel draait · server in demomodus";
-        return "Spel draait · geen actieve telemetrie";
+        if (directory is null) return T("GameNotFound");
+        if (!installed) return T("MissingPlugin");
+        if (!game.IsRunning()) return T("GameClosed");
+        if (_snapshot is null) return T("GameWithoutServer");
+        if (_snapshot.Simulated) return T("GameWithDemo");
+        return T("GameWithoutTelemetry");
     }
 
     private void OpenDashboard() => ShowAction(() =>
@@ -267,9 +297,9 @@ internal sealed class HubTray : ApplicationContext
         if (_snapshot is null || _busy)
         {
             ShowWindow();
-            ShowMessage(_busy ? "De server wordt gestopt." :
-                _server.IsOwned ? "De server start nog. Open het dashboard zodra hij draait." :
-                _server.ExitMessage ?? "Start eerst de server.");
+            ShowMessage(_busy ? T("Stopping") :
+                _server.IsOwned ? T("WaitForServer") :
+                _server.ExitMessage ?? T("StartFirst"));
             return;
         }
         Process.Start(new ProcessStartInfo(ServerProcess.DashboardUrl) { UseShellExecute = true })?.Dispose();
@@ -280,7 +310,7 @@ internal sealed class HubTray : ApplicationContext
         try { action(); }
         catch (UnauthorizedAccessException)
         {
-            ShowMessage("Windows weigert toegang tot deze map. Controleer de schrijfrechten van de Steam-installatie.");
+            ShowMessage(T("AccessDenied"));
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or Win32Exception
             or System.Runtime.InteropServices.ExternalException)

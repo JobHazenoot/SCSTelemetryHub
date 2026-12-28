@@ -5,6 +5,8 @@ using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using static SCSTelemetryHub.Tray.UiLanguage;
+
 namespace SCSTelemetryHub.Tray;
 
 internal sealed record ServerSnapshot(
@@ -35,12 +37,12 @@ internal sealed class ServerProcess : IDisposable
         ReadExit();
         ExitMessage = null;
         if (PortIsOccupied())
-            throw new InvalidOperationException($"Poort {Port} is al in gebruik. Stop de bestaande server als je hem via het systeemvak wilt beheren.");
+            throw new InvalidOperationException(T("PortBusy", Port));
 
         string directory = Path.Combine(AppContext.BaseDirectory, "server");
         string executable = Path.Combine(directory, "SCSTelemetryHub.Server.exe");
         if (!File.Exists(executable))
-            throw new FileNotFoundException("Het serverprogramma ontbreekt. Bouw de solution opnieuw.", executable);
+            throw new FileNotFoundException(T("MissingServer"), executable);
 
         var startInfo = new ProcessStartInfo(executable)
         {
@@ -126,7 +128,7 @@ internal sealed class ServerProcess : IDisposable
         lock (_output)
         {
             string details = string.Join(Environment.NewLine, _output);
-            ExitMessage = $"De server is gestopt (exitcode {process.ExitCode}).";
+            ExitMessage = T("ServerExited", process.ExitCode);
             if (details.Length > 0) ExitMessage += Environment.NewLine + details;
         }
         _process = null;

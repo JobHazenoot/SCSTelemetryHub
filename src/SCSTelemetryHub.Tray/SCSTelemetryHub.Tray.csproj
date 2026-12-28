@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
+    <NeutralLanguage>en</NeutralLanguage>
     <ServerProject>..\SCSTelemetryHub.Server\SCSTelemetryHub.Server.csproj</ServerProject>
     <PluginOutput>..\..\out\build\windows-x64\native\SCSTelemetryHub.Plugin\Release</PluginOutput>
   </PropertyGroup>

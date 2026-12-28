@@ -71,16 +71,19 @@ Build the native Release plugin and the .NET solution, then launch
 You can also select **SCSTelemetryHub.Tray** as the startup project in
 Visual Studio. The build places the server and dashboard alongside the tray app.
 
-- Use **Server starten** and **Server stoppen** to control the local server.
-  Select **Start in demomodus** before starting to test without a game.
-- Use **Dashboard openen** to open the dashboard in your default browser.
-  **URL kopiëren** copies its address.
+- Use **Start server** and **Stop server** to control the local server.
+  Select **Start in demo mode** before starting to test without a game.
+- Use **Open dashboard** to open the dashboard in your default browser.
+  **Copy URL** copies its address.
 - The status window shows the detected ETS2 and ATS folders and whether
-  each game is providing telemetry. Use **Map kiezen…** for a manual override.
+  each game is providing telemetry. Use **Choose folder…** for a manual override.
   Close the relevant game before installing or updating its plugin.
 - Close the status window to keep the app in the system tray. Double-click
-  the icon to reopen it. Use **Afsluiten** in the tray menu to exit and stop
+  the icon to reopen it. Use **Exit** in the tray menu to exit and stop
   the server started by the app.
+- The tray app follows the Windows display language and falls back to English.
+  Use the tray menu’s **Language** entry to select English or Dutch explicitly,
+  then exit and reopen the app.
 
 The tray app uses local port 5180. If you have an existing server running on
 that port, stop it before starting a tray-managed server.

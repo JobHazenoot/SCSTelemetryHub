@@ -4,6 +4,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
+using static SCSTelemetryHub.Tray.UiLanguage;
+
 namespace SCSTelemetryHub.Tray;
 
 internal sealed record Game(int Id, string ShortName, string Name, string SteamId, string Executable)
@@ -119,10 +121,10 @@ internal static partial class GameSupport
     public static bool Install(Game game, string directory)
     {
         if (!game.IsInstalledAt(directory))
-            throw new InvalidOperationException($"Kies de installatiemap van {game.ShortName}.");
+            throw new InvalidOperationException(T("MissingGameFolder", game.ShortName));
 
         var source = FindPluginDirectory() ??
-            throw new InvalidOperationException("Bouw eerst de C++-plugin met het CMake-preset windows-x64-release.");
+            throw new InvalidOperationException(T("MissingPluginBuild"));
 
         string destination = game.PluginDirectory(directory);
         string sourceDll = Path.Combine(source, DllName);
@@ -131,7 +133,7 @@ internal static partial class GameSupport
             return false;
 
         if (game.IsRunning())
-            throw new InvalidOperationException($"Sluit {game.ShortName} voordat je de plugin installeert of bijwerkt.");
+            throw new InvalidOperationException(T("CloseGame", game.ShortName));
 
         Directory.CreateDirectory(destination);
         File.Copy(Path.Combine(source, SourceLicenseName),
