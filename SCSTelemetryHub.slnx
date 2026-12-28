@@ -3,6 +3,7 @@
     <Project Path="src/SCSTelemetryHub.Core/SCSTelemetryHub.Core.csproj" />
     <Project Path="src/SCSTelemetryHub.Protocol/SCSTelemetryHub.Protocol.csproj" />
     <Project Path="src/SCSTelemetryHub.Server/SCSTelemetryHub.Server.csproj" />
+    <Project Path="src/SCSTelemetryHub.Tray/SCSTelemetryHub.Tray.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SCSTelemetryHub.Core.Tests/SCSTelemetryHub.Core.Tests.csproj" />

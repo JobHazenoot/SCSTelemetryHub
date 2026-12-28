@@ -64,6 +64,29 @@ cmake --build --preset windows-x64-release
 
 ## Live telemetry on Windows
 
+### From the system tray
+
+Build the native Release plugin and the .NET solution, then launch
+`src/SCSTelemetryHub.Tray/bin/Release/net10.0-windows/SCSTelemetryHub.Tray.exe`.
+You can also select **SCSTelemetryHub.Tray** as the startup project in
+Visual Studio. The build places the server and dashboard alongside the tray app.
+
+- Use **Server starten** and **Server stoppen** to control the local server.
+  Select **Start in demomodus** before starting to test without a game.
+- Use **Dashboard openen** to open the dashboard in your default browser.
+  **URL kopiëren** copies its address.
+- The status window shows the detected ETS2 and ATS folders and whether
+  each game is providing telemetry. Use **Map kiezen…** for a manual override.
+  Close the relevant game before installing or updating its plugin.
+- Close the status window to keep the app in the system tray. Double-click
+  the icon to reopen it. Use **Afsluiten** in the tray menu to exit and stop
+  the server started by the app.
+
+The tray app uses local port 5180. If you have an existing server running on
+that port, stop it before starting a tray-managed server.
+
+### From the command line
+
 1. Close ETS2 and ATS. Copy `scs-telemetry-hub.dll` from
    `out/build/windows-x64/native/SCSTelemetryHub.Plugin/Release` to each
    game's `bin/win_x64/plugins` folder. Create the folder if needed.

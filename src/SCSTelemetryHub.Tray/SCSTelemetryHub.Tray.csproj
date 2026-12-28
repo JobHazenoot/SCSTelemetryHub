@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ServerProject>..\SCSTelemetryHub.Server\SCSTelemetryHub.Server.csproj</ServerProject>
+    <PluginOutput>..\..\out\build\windows-x64\native\SCSTelemetryHub.Plugin\Release</PluginOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(ServerProject)" ReferenceOutputAssembly="false" Private="false" />
+    <Content Include="..\SCSTelemetryHub.Server\wwwroot\**\*" Link="server\wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(PluginOutput)\scs-telemetry-hub.dll;$(PluginOutput)\scs-sdk-license.txt"
+             Condition="Exists('$(PluginOutput)\scs-telemetry-hub.dll')"
+             Link="plugin\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="CollectServerFiles" BeforeTargets="CopyFilesToOutputDirectory;ComputeFilesToPublish">
+    <MSBuild Projects="$(ServerProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained">
+      <Output TaskParameter="TargetOutputs" ItemName="ServerTarget" />
+    </MSBuild>
+    <PropertyGroup>
+      <ServerDirectory>@(ServerTarget->'%(RootDir)%(Directory)')</ServerDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <ServerFiles Include="$(ServerDirectory)*.dll;$(ServerDirectory)*.exe;$(ServerDirectory)*.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ServerFiles)" DestinationFolder="$(OutDir)server" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="IncludeServerInPublish" AfterTargets="ComputeFilesToPublish" DependsOnTargets="CollectServerFiles">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(ServerFiles)" RelativePath="server\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

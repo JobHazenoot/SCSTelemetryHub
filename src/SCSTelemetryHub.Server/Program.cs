@@ -18,6 +18,10 @@ else if (OperatingSystem.IsWindows())
 {
     builder.Services.AddHostedService<LiveTelemetryService>();
 }
+if (builder.Configuration.GetValue<bool>("Telemetry:StopWithStdin"))
+{
+    builder.Services.AddHostedService<TrayShutdownService>();
+}
 
 var app = builder.Build();
 
@@ -56,12 +60,23 @@ app.Map("/api/v1/stream", async context =>
 
     var store = context.RequestServices.GetRequiredService<TelemetrySnapshotStore>();
     using var socket = await context.WebSockets.AcceptWebSocketAsync();
+    using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+        context.RequestAborted, app.Lifetime.ApplicationStopping);
 
-    while (socket.State == WebSocketState.Open && !context.RequestAborted.IsCancellationRequested)
+    try
     {
-        var payload = JsonSerializer.SerializeToUtf8Bytes(store.Current, JsonSerializerOptions.Web);
-        await socket.SendAsync(payload, WebSocketMessageType.Text, true, context.RequestAborted);
-        await Task.Delay(TimeSpan.FromMilliseconds(100), context.RequestAborted);
+        while (socket.State == WebSocketState.Open && !cancellation.IsCancellationRequested)
+        {
+            var payload = JsonSerializer.SerializeToUtf8Bytes(store.Current, JsonSerializerOptions.Web);
+            await socket.SendAsync(payload, WebSocketMessageType.Text, true, cancellation.Token);
+            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellation.Token);
+        }
+    }
+    catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+    {
+    }
+    catch (WebSocketException) when (socket.State != WebSocketState.Open)
+    {
     }
 });
 
