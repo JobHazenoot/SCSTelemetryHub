@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SCS Telemetry Hub · Telemetry monitor</title>
+    <link rel="stylesheet" href="/assets/dashboards.css">
+    <script type="module" src="/assets/monitor.js"></script>
+</head>
+<body data-title="monitorTitle">
+    <div class="shell">
+        <header class="topbar">
+            <a class="brand" href="/dashboards.html">SCS Telemetry Hub</a>
+            <div class="top-actions">
+                <a class="page-link" href="/dashboards.html">← <span data-text="dashboards">Dashboards</span></a>
+                <div class="status" id="status" role="status"><span>Connecting…</span></div>
+            </div>
+        </header>
+        <main>
+            <div class="page-head"><h1 data-text="monitor">Telemetry monitor</h1></div>
+            <dl class="monitor-grid measure digits">
+                <div class="panel"><dt class="measure-label" data-text="speed">Speed</dt><dd id="speed">—</dd></div>
+                <div class="panel"><dt class="measure-label" data-text="engine">Engine speed</dt><dd id="rpm">—</dd></div>
+                <div class="panel"><dt class="measure-label" data-text="gear">Gear</dt><dd id="gear">—</dd></div>
+                <div class="panel"><dt class="measure-label" data-text="fuel">Fuel</dt><dd id="fuel">—</dd></div>
+                <div class="panel"><dt class="measure-label" data-text="steering">Steering</dt><dd id="steering">—</dd></div>
+                <div class="panel"><dt class="measure-label" data-text="throttle">Throttle</dt><dd id="throttle">—</dd></div>
+                <div class="panel"><dt class="measure-label" data-text="brake">Brake</dt><dd id="brake">—</dd></div>
+                <div class="panel"><dt class="measure-label" data-text="left">Left indicator</dt><dd id="left">—</dd></div>
+                <div class="panel"><dt class="measure-label" data-text="right">Right indicator</dt><dd id="right">—</dd></div>
+                <div class="panel"><dt class="measure-label" data-text="connection">Connection</dt><dd id="transport" class="compact">—</dd></div>
+            </dl>
+        </main>
+        <footer class="bottom">
+            <p id="updated"></p>
+            <a class="raw-link" href="/api/v1/telemetry" data-text="raw">Open raw JSON</a>
+        </footer>
+    </div>
+</body>
+</html>

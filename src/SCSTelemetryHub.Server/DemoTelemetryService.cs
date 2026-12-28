@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using SCSTelemetryHub.Core;
 
 namespace SCSTelemetryHub.Server;
@@ -47,7 +48,27 @@ internal sealed class DemoTelemetryService(TelemetrySnapshotStore store) : Backg
                 ++sequence, DateTimeOffset.UtcNow, GameId.EuroTruckSimulator2, Connected: true, Paused: false)
             {
                 Simulated = true,
-                Vehicle = vehicle
+                Vehicle = vehicle,
+                Sdk = JsonSerializer.SerializeToElement(new
+                {
+                    channels = new Dictionary<string, object>
+                    {
+                        ["truck.navigation.distance"] = 162_000 - phase * 50,
+                        ["truck.navigation.time"] = 7_560 - phase * 2,
+                        ["truck.navigation.speed.limit"] = 80 / 3.6,
+                        ["truck.cruise_control"] = phase is >= 15 and < 25 ? 75 / 3.6 : 0,
+                        ["truck.fuel.range"] = 780 - phase * .3,
+                        ["truck.light.beam.low"] = true,
+                        ["truck.brake.parking"] = speed == 0,
+                        ["game.time"] = 892 + (int)(phase / 3),
+                        ["rest.stop"] = 260
+                    },
+                    configurations = new
+                    {
+                        truck = new Dictionary<string, object> { ["rpm.limit"] = 2_500 },
+                        job = new Dictionary<string, string> { ["destination.city"] = "Duisburg" }
+                    }
+                })
             });
         }
         while (await timer.WaitForNextTickAsync());

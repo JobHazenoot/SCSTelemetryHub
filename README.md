@@ -73,8 +73,8 @@ Visual Studio. The build places the server and dashboard alongside the tray app.
 
 - Use **Start server** and **Stop server** to control the local server.
   Select **Start in demo mode** before starting to test without a game.
-- Use **Open dashboard** to open the dashboard in your default browser.
-  **Copy URL** copies its address.
+- Use **Open dashboard** to open the dashboard picker in your default browser.
+  **Copy URL** copies the picker address.
 - The status window shows the detected ETS2 and ATS folders and whether
   each game is providing telemetry. Use **Choose folder…** for a manual override.
   Close the relevant game before installing or updating its plugin.
@@ -100,7 +100,7 @@ that port, stop it before starting a tray-managed server.
    ```
 
 3. Start either game, acknowledge the SDK prompt if it appears, and load a
-   profile with a vehicle. Open the [dashboard](http://localhost:5180/dashboard.html)
+   profile with a vehicle. Open the [dashboard picker](http://localhost:5180/dashboards.html)
    or the [JSON snapshot](http://localhost:5180/api/v1/telemetry).
    Live snapshots show `simulated: false` and `game: 1` for ETS2 or `game: 2` for ATS.
 
@@ -152,8 +152,15 @@ dotnet run --project src/SCSTelemetryHub.Server -- --Telemetry:Demo=true --urls 
 In Visual Studio, you can also set `Telemetry__Demo=true` as an environment
 variable in the server's debug profile. Demo mode is off by default.
 
-Open [the demo dashboard](http://localhost:5180/dashboard.html) to see the
-live stream. You can put your own HTML, CSS and JavaScript in
+Open the [dashboard picker](http://localhost:5180/dashboards.html) and choose
+the driving dashboard or telemetry monitor. Each has a direct URL, so
+different browser tabs and devices can open different views of the same
+session wherever they can reach the server. The driving dashboard uses
+kilometres in ETS2 and miles in ATS.
+
+The built-in dashboards use the tray app’s language preference from
+`GET /api/v1/ui-language`. Refresh the page after changing that preference.
+You can put your own HTML, CSS and JavaScript in
 `src/SCSTelemetryHub.Server/wwwroot`. Serving these files from the same
 origin lets the page use the API directly:
 

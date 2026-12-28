@@ -1,113 +1,111 @@
 <!doctype html>
-<html lang="nl">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SCS Telemetry Hub · Dashboard</title>
-    <style>
-        :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10151b; color: #eef4fa; }
-        body { margin: 0; }
-        main { max-width: 52rem; padding: 2rem 1rem; margin: auto; }
-        h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.4rem); }
-        #status { color: #b7c8d8; margin-bottom: 1.5rem; }
-        dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; margin: 0; }
-        dl > div, .speed { background: #19232d; border: 1px solid #344554; border-radius: .75rem; padding: 1rem; }
-        dt { color: #b7c8d8; }
-        dd { margin: .25rem 0 0; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
-        .speed { margin-bottom: .75rem; }
-        .speed p { margin: .25rem 0 0; color: #86ead3; font-size: clamp(2.5rem, 9vw, 4.5rem); font-variant-numeric: tabular-nums; }
-        .speed small { font-size: .95rem; }
-        .indicators { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
-        .indicators span { padding: .5rem .75rem; border: 1px solid #526677; border-radius: .5rem; }
-        .indicators .on { background: #86ead3; color: #10151b; }
-        #timestamp { color: #b7c8d8; }
-    </style>
+    <title>SCS Telemetry Hub · Driving dashboard</title>
+    <link rel="stylesheet" href="/assets/dashboards.css">
+    <script type="module" src="/assets/driving.js"></script>
 </head>
-<body>
-    <main>
-        <h1>SCS Telemetry Hub</h1>
-        <p id="status" role="status">Verbinding maken…</p>
-        <section class="speed" aria-label="Snelheid">
-            Snelheid
-            <p><span id="speed">—</span> <small>km/h</small></p>
-        </section>
-        <dl>
-            <div><dt>Toerental</dt><dd id="rpm">—</dd></div>
-            <div><dt>Versnelling</dt><dd id="gear">—</dd></div>
-            <div><dt>Brandstof</dt><dd id="fuel">—</dd></div>
-            <div><dt>Stuurstand</dt><dd id="steering">—</dd></div>
-            <div><dt>Gas</dt><dd id="throttle">—</dd></div>
-            <div><dt>Rem</dt><dd id="brake">—</dd></div>
-        </dl>
-        <div class="indicators" aria-label="Richtingaanwijzers">
-            <span id="left">← Links</span>
-            <span id="right">Rechts →</span>
-        </div>
-        <p id="timestamp"></p>
-    </main>
-    <script>
-        const status = document.getElementById('status');
-        const fields = Object.fromEntries(
-            ['speed', 'rpm', 'gear', 'fuel', 'steering', 'throttle', 'brake', 'left', 'right', 'timestamp']
-                .map(id => [id, document.getElementById(id)])
-        );
-        const decimal = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 });
-        const streamUrl = new URL('/api/v1/stream', location.href);
-        streamUrl.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-
-        function render(snapshot, live) {
-            const vehicle = snapshot?.connected ? snapshot.vehicle : null;
-            const source = snapshot?.simulated ? 'Demomodus · ETS2' : 'Gametelemetrie';
-            const connection = live ? 'WebSocket verbonden' : 'WebSocket verbinden…';
-            const message = vehicle
-                ? source + ' · ' + connection
-                : connection + ' · Wachten op rijdata. Zet de server in demomodus om te testen.';
-            if (status.textContent !== message) {
-                status.textContent = message;
-            }
-
-            fields.speed.textContent = vehicle ? decimal.format(vehicle.speedKph) : '—';
-            fields.rpm.textContent = vehicle ? decimal.format(vehicle.engineRpm) + ' rpm' : '—';
-            fields.gear.textContent = vehicle ? (vehicle.gear === 0 ? 'N' : vehicle.gear) : '—';
-            fields.fuel.textContent = vehicle ? decimal.format(vehicle.fuelPercent) + '%' : '—';
-            fields.steering.textContent = vehicle ? decimal.format(vehicle.steering * 100) + '%' : '—';
-            fields.throttle.textContent = vehicle ? decimal.format(vehicle.throttle * 100) + '%' : '—';
-            fields.brake.textContent = vehicle ? decimal.format(vehicle.brake * 100) + '%' : '—';
-            fields.left.classList.toggle('on', vehicle?.leftIndicator === true);
-            fields.right.classList.toggle('on', vehicle?.rightIndicator === true);
-            fields.timestamp.textContent = vehicle
-                ? 'Laatste update ' + new Date(snapshot.timestamp).toLocaleTimeString('nl-NL')
-                : '';
-        }
-
-        function connect() {
-            const socket = new WebSocket(streamUrl);
-            const timeout = setTimeout(() => socket.close(), 5000);
-            socket.addEventListener('message', event => {
-                clearTimeout(timeout);
-                render(JSON.parse(event.data), true);
-            });
-            socket.addEventListener('close', () => {
-                clearTimeout(timeout);
-                render(null, false);
-                status.textContent = 'Verbinding verbroken. Opnieuw verbinden…';
-                setTimeout(connect, 1500);
-            });
-        }
-
-        async function start() {
-            try {
-                const response = await fetch('/api/v1/telemetry', { signal: AbortSignal.timeout(2000) });
-                if (response.ok) {
-                    render(await response.json(), false);
-                }
-            } catch {
-                status.textContent = 'REST-snapshot niet beschikbaar. WebSocket verbinden…';
-            }
-            connect();
-        }
-
-        start();
-    </script>
+<body data-title="driveTitle">
+    <div class="shell">
+        <header class="topbar">
+            <a class="brand" href="/dashboards.html">SCS Telemetry Hub</a>
+            <div class="top-actions">
+                <a class="page-link" href="/dashboards.html">← <span data-text="dashboards">Dashboards</span></a>
+                <div class="status" id="status" role="status"><span>Connecting…</span></div>
+            </div>
+        </header>
+        <main>
+            <div class="page-head">
+                <h1 data-text="driving">Driving dashboard</h1>
+                <p id="session-hint" data-text="sessionHint">Start ETS2 or ATS, or use demo mode in the tray app.</p>
+            </div>
+            <div class="drive-grid">
+                <div class="column">
+                    <section class="panel">
+                        <div class="panel-heading">
+                            <h2 data-text="speed">Speed</h2>
+                            <span id="profile" class="game-profile"></span>
+                        </div>
+                        <div class="speed-layout">
+                            <div class="gauge" id="gauge">
+                                <div class="gauge-face">
+                                    <strong class="speed-value digits" id="speed">—</strong>
+                                    <span class="speed-unit" id="speed-unit">km/h</span>
+                                    <div class="indicators">
+                                        <span class="indicator" role="img" id="left" data-label="left" aria-label="Left indicator">◀</span>
+                                        <span class="indicator" role="img" id="right" data-label="right" aria-label="Right indicator">▶</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="speed-aside">
+                                <div>
+                                    <div class="sign"><b class="digits" id="limit">—</b><span id="limit-unit">km/h</span></div>
+                                    <span class="measure-label" data-text="limit">Speed limit</span>
+                                </div>
+                                <dl class="measure">
+                                    <dt class="measure-label" data-text="gear">Gear</dt>
+                                    <dd class="digits" id="gear">—</dd>
+                                </dl>
+                            </div>
+                        </div>
+                        <div class="drive-details">
+                            <div><label class="measure-label" for="rpm-meter" data-text="engine">Engine speed</label><strong class="digits" id="rpm">—</strong></div>
+                            <progress class="meter" id="rpm-meter" max="2500" value="0"></progress>
+                        </div>
+                    </section>
+                    <section class="panel">
+                        <div class="panel-heading"><h2 data-text="vehicle">Vehicle</h2></div>
+                        <div class="signals">
+                            <span class="chip" id="cruise">Cruise</span>
+                            <span class="chip" id="lights" data-text="lights">Low beam</span>
+                            <span class="chip" id="parking" data-text="parking">Parking brake</span>
+                        </div>
+                    </section>
+                </div>
+                <div class="column">
+                    <section class="panel">
+                        <div class="panel-heading"><h2 data-text="route">Route</h2></div>
+                        <div class="route-body">
+                            <p class="measure-label" id="destination-label" data-text="jobDestination" hidden>Job destination</p>
+                            <p class="destination" id="destination">—</p>
+                            <div class="route-line" aria-hidden="true"></div>
+                            <div class="route-numbers">
+                                <dl class="measure">
+                                    <dt class="measure-label" data-text="distance">Distance left</dt>
+                                    <dd class="digits" id="distance">—</dd>
+                                </dl>
+                                <dl class="measure">
+                                    <dt class="measure-label" data-text="travelTime">Time left</dt>
+                                    <dd class="digits" id="duration">—</dd>
+                                </dl>
+                                <dl class="measure wide">
+                                    <dt class="measure-label" data-text="gameTime">Game time</dt>
+                                    <dd class="digits compact" id="clock">—</dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="panel">
+                        <div class="panel-heading"><h2 data-text="fuel">Fuel</h2></div>
+                        <div class="fuel-details">
+                            <label class="sr-only" for="fuel-meter" data-text="fuel">Fuel</label>
+                            <strong class="digits" id="fuel">—</strong>
+                            <progress class="meter" id="fuel-meter" max="100" value="0"></progress>
+                            <div>
+                                <span class="measure-label" data-text="range">Range</span>
+                                <strong class="digits" id="range">—</strong>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+        <footer class="bottom">
+            <p id="updated"></p>
+            <a class="raw-link" href="/api/v1/telemetry" data-text="raw">Open raw JSON</a>
+        </footer>
+    </div>
 </body>
 </html>

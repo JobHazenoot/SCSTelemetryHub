@@ -1,4 +1,5 @@
 using System.Net.WebSockets;
+using System.Globalization;
 using System.Text.Json;
 using SCSTelemetryHub.Core;
 using SCSTelemetryHub.Server;
@@ -49,6 +50,14 @@ app.MapGet("/api/health", () => Results.Ok(new
 }));
 
 app.MapGet("/api/v1/telemetry", (TelemetrySnapshotStore store) => Results.Ok(store.Current));
+app.MapGet("/api/v1/ui-language", (HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    return Results.Ok(new
+    {
+        language = UiLanguagePreference.Resolve(UiLanguagePreference.Read(), CultureInfo.CurrentUICulture)
+    });
+});
 
 app.Map("/api/v1/stream", async context =>
 {

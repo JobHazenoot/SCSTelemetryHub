@@ -1,0 +1,122 @@
+const translations = {
+    en: {
+        dashboards: 'Dashboards', choose: 'Choose a dashboard', chooserTitle: 'SCS Telemetry Hub · Dashboards',
+        chooseHelp: 'Open a different view on each screen. All views share the same live session.',
+        driving: 'Driving dashboard', drivingText: 'Speed, gear and vehicle status alongside your route and fuel.',
+        monitor: 'Telemetry monitor', monitorText: 'A compact view of the individual values for testing a connection or developing a dashboard.',
+        openDriving: 'Open driving dashboard', openMonitor: 'Open telemetry monitor',
+        checking: 'Connecting…', offline: 'Server unavailable', waiting: 'Waiting for the game',
+        noVehicle: 'Load a vehicle in the game', paused: 'Paused', demo: 'Demo mode', live: 'Live',
+        route: 'Route', noRoute: 'No route information', activeRoute: 'Active route', jobDestination: 'Job destination',
+        distance: 'Distance left', travelTime: 'Time left',
+        speed: 'Speed', engine: 'Engine speed', gear: 'Gear', fuel: 'Fuel', range: 'Range',
+        vehicle: 'Vehicle', lights: 'Low beam', parking: 'Parking brake', cruise: 'Cruise',
+        limit: 'Speed limit', left: 'Left indicator', right: 'Right indicator', gameTime: 'Game time', on: 'On', off: 'Off',
+        raw: 'Open raw JSON', updated: 'Last update', steering: 'Steering', throttle: 'Throttle', brake: 'Brake',
+        connection: 'Connection', driveTitle: 'SCS Telemetry Hub · Driving dashboard',
+        monitorTitle: 'SCS Telemetry Hub · Telemetry monitor', hours: 'h', minutes: 'min',
+        sessionHint: 'Start ETS2 or ATS, or use demo mode in the tray app.'
+    },
+    nl: {
+        dashboards: 'Dashboards', choose: 'Kies een dashboard', chooserTitle: 'SCS Telemetry Hub · Dashboards',
+        chooseHelp: 'Open op elk scherm een andere weergave. Alle weergaven gebruiken dezelfde live sessie.',
+        driving: 'Rijdashboard', drivingText: 'Snelheid, versnelling en voertuigstatus naast je route en brandstof.',
+        monitor: 'Telemetriemonitor', monitorText: 'Een compacte weergave van losse waarden om de verbinding te testen of een dashboard te ontwikkelen.',
+        openDriving: 'Rijdashboard openen', openMonitor: 'Telemetriemonitor openen',
+        checking: 'Verbinding maken…', offline: 'Server onbereikbaar', waiting: 'Wachten op het spel',
+        noVehicle: 'Laad een voertuig in het spel', paused: 'Gepauzeerd', demo: 'Demomodus', live: 'Live',
+        route: 'Route', noRoute: 'Geen routegegevens', activeRoute: 'Actieve route', jobDestination: 'Opdrachtbestemming',
+        distance: 'Afstand te gaan', travelTime: 'Rijtijd te gaan',
+        speed: 'Snelheid', engine: 'Toerental', gear: 'Versnelling', fuel: 'Brandstof', range: 'Actieradius',
+        vehicle: 'Voertuig', lights: 'Dimlicht', parking: 'Parkeerrem', cruise: 'Cruise',
+        limit: 'Snelheidslimiet', left: 'Richtingaanwijzer links', right: 'Richtingaanwijzer rechts', gameTime: 'Speltijd', on: 'Aan', off: 'Uit',
+        raw: 'Ruwe JSON openen', updated: 'Laatste update', steering: 'Stuurstand', throttle: 'Gas', brake: 'Rem',
+        connection: 'Verbinding', driveTitle: 'SCS Telemetry Hub · Rijdashboard',
+        monitorTitle: 'SCS Telemetry Hub · Telemetriemonitor', hours: 'u', minutes: 'min',
+        sessionHint: 'Start ETS2 of ATS, of gebruik de demomodus in de tray-app.'
+    }
+};
+
+export async function setupLanguage() {
+    let language = 'en';
+    try {
+        const response = await fetch('/api/v1/ui-language', { signal: AbortSignal.timeout(2000) });
+        if (response.ok && (await response.json()).language === 'nl') language = 'nl';
+    } catch {
+        // The dashboard still renders if the server is temporarily unreachable.
+    }
+    const labels = translations[language];
+    document.documentElement.lang = language;
+    document.title = labels[document.body.dataset.title];
+    for (const element of document.querySelectorAll('[data-text]')) {
+        element.textContent = labels[element.dataset.text];
+    }
+    for (const element of document.querySelectorAll('[data-label]')) {
+        element.setAttribute('aria-label', labels[element.dataset.label]);
+    }
+    return { labels, language };
+}
+
+export function write(element, value) {
+    const text = String(value);
+    if (element.textContent !== text) element.textContent = text;
+}
+
+export function renderConnection(element, snapshot, transport, labels) {
+    let state = transport === 'connecting' ? 'checking' : 'offline';
+    if (snapshot) {
+        if (!snapshot.connected) state = 'waiting';
+        else if (snapshot.simulated) state = 'demo';
+        else if (snapshot.paused) state = 'paused';
+        else if (!snapshot.vehicle) state = 'noVehicle';
+        else state = 'live';
+    }
+    element.dataset.state = state;
+    write(element.querySelector('span'), labels[state]);
+}
+
+export function subscribe(render) {
+    const url = new URL('/api/v1/stream', location.href);
+    url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    let lastFrame = 0;
+    let stopped = false;
+    let socket;
+    let retry;
+
+    async function poll() {
+        if (stopped || Date.now() - lastFrame < 2000) return;
+        try {
+            const response = await fetch('/api/v1/telemetry', { signal: AbortSignal.timeout(1500), cache: 'no-store' });
+            if (!response.ok) throw new Error('Telemetry unavailable');
+            const snapshot = await response.json();
+            if (!stopped && Date.now() - lastFrame >= 2000) render(snapshot, 'rest');
+        } catch {
+            if (!stopped && Date.now() - lastFrame >= 2000) render(null, 'offline');
+        }
+    }
+
+    function connect() {
+        if (stopped) return;
+        socket = new WebSocket(url);
+        socket.addEventListener('message', event => {
+            let snapshot;
+            try { snapshot = JSON.parse(event.data); } catch { return; }
+            lastFrame = Date.now();
+            render(snapshot, 'websocket');
+        });
+        socket.addEventListener('close', () => {
+            if (!stopped) retry = setTimeout(connect, 1500);
+        });
+    }
+
+    connect();
+    poll();
+    const polling = setInterval(poll, 1800);
+    window.addEventListener('pagehide', event => {
+        if (event.persisted) return;
+        stopped = true;
+        clearTimeout(retry);
+        clearInterval(polling);
+        socket?.close();
+    });
+}

@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="$(ServerProject)" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\SCSTelemetryHub.Core\SCSTelemetryHub.Core.csproj" />
     <Content Include="..\SCSTelemetryHub.Server\wwwroot\**\*" Link="server\wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(PluginOutput)\scs-telemetry-hub.dll;$(PluginOutput)\scs-sdk-license.txt"
              Condition="Exists('$(PluginOutput)\scs-telemetry-hub.dll')"
