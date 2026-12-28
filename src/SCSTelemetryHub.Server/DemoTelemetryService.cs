@@ -61,12 +61,23 @@ internal sealed class DemoTelemetryService(TelemetrySnapshotStore store) : Backg
                         ["truck.light.beam.low"] = true,
                         ["truck.brake.parking"] = speed == 0,
                         ["game.time"] = 892 + (int)(phase / 3),
-                        ["rest.stop"] = 260
+                        ["rest.stop"] = 260,
+                        ["job.cargo.damage"] = 0
                     },
                     configurations = new
                     {
                         truck = new Dictionary<string, object> { ["rpm.limit"] = 2_500 },
-                        job = new Dictionary<string, string> { ["destination.city"] = "Duisburg" }
+                        job = new Dictionary<string, object>
+                        {
+                            ["source.city"] = "Rotterdam",
+                            ["destination.city"] = "Duisburg",
+                            ["cargo"] = "Steel coils",
+                            ["cargo.id"] = "steel_coils",
+                            ["cargo.mass"] = 18_000,
+                            ["income"] = 7_850,
+                            ["delivery.time"] = 1_075,
+                            ["planned_distance.km"] = 217
+                        }
                     }
                 })
             });

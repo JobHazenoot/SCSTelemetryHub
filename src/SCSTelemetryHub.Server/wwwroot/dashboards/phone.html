@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SCS Telemetry Hub · Compact driving view</title>
+    <link rel="stylesheet" href="/assets/dashboards.css">
+    <link rel="stylesheet" href="/assets/examples.css">
+    <script type="module" src="/assets/phone.js"></script>
+</head>
+<body data-title="phoneTitle">
+    <div class="shell phone-shell">
+        <header class="topbar">
+            <a class="page-link" href="/dashboards.html">← <span data-text="dashboards">Dashboards</span></a>
+            <div class="status" id="status" role="status"><span>Connecting…</span></div>
+        </header>
+        <main>
+            <div class="page-head"><h1 data-text="phone">Compact driving view</h1></div>
+            <section class="panel phone-instruments" data-label="vehicle" aria-label="Vehicle">
+                <div class="phone-speedboard">
+                    <div class="phone-speed">
+                        <span class="measure-label" data-text="speed">Speed</span>
+                        <strong class="speed-value digits" id="speed">—</strong>
+                        <span class="speed-unit" id="speed-unit">km/h</span>
+                        <div class="indicators">
+                            <span class="indicator" role="img" id="left" data-label="left" aria-label="Left indicator">◀</span>
+                            <span class="indicator" role="img" id="right" data-label="right" aria-label="Right indicator">▶</span>
+                        </div>
+                    </div>
+                    <div class="phone-sign">
+                        <div class="sign"><b class="digits" id="limit">—</b><span id="limit-unit">km/h</span></div>
+                        <span class="measure-label" data-text="limit">Speed limit</span>
+                    </div>
+                </div>
+                <dl class="phone-readouts measure">
+                    <div><dt class="measure-label" data-text="gear">Gear</dt><dd class="digits" id="gear">—</dd></div>
+                    <div><dt class="measure-label" data-text="engine">Engine speed</dt><dd class="digits" id="rpm">—</dd></div>
+                    <div><dt class="measure-label" data-text="fuel">Fuel</dt><dd class="digits" id="fuel">—</dd></div>
+                </dl>
+            </section>
+            <section class="panel phone-route">
+                <div class="panel-heading"><h2 data-text="route">Route</h2></div>
+                <dl class="route-numbers measure">
+                    <div><dt class="measure-label" data-text="distance">Distance left</dt><dd class="digits" id="distance">—</dd></div>
+                    <div><dt class="measure-label" data-text="travelTime">Time left</dt><dd class="digits" id="duration">—</dd></div>
+                </dl>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

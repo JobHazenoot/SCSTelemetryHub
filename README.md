@@ -153,10 +153,12 @@ In Visual Studio, you can also set `Telemetry__Demo=true` as an environment
 variable in the server's debug profile. Demo mode is off by default.
 
 Open the [dashboard picker](http://localhost:5180/dashboards.html) and choose
-the driving dashboard or telemetry monitor. Each has a direct URL, so
+the driving dashboard, compact phone view, tablet trip and job overview, or
+telemetry monitor. Demo mode includes a freight job to preview the tablet view.
+Each dashboard has a direct URL, so
 different browser tabs and devices can open different views of the same
-session wherever they can reach the server. The driving dashboard uses
-kilometres in ETS2 and miles in ATS.
+session wherever they can reach the server. The driving views and trip
+overview use kilometres in ETS2 and miles in ATS.
 
 The built-in dashboards use the tray app’s language preference from
 `GET /api/v1/ui-language`. Refresh the page after changing that preference.
