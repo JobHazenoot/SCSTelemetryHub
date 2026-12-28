@@ -24,6 +24,7 @@ internal sealed class HubTray : ApplicationContext
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 2000 };
     private readonly Label _serverStatus = new() { AutoSize = true, Text = T("CheckingServer") };
     private readonly CheckBox _demo = new() { AutoSize = true, Text = T("DemoMode") };
+    private readonly CheckBox _startup = new() { AutoSize = true, AutoCheck = false, Text = T("StartWithWindows") };
     private readonly Button _start = new() { AutoSize = true, Text = T("StartServer") };
     private readonly Button _stop = new() { AutoSize = true, Text = T("StopServer"), Enabled = false };
     private readonly ToolStripMenuItem _menuStart = new(T("StartServer"));
@@ -33,7 +34,7 @@ internal sealed class HubTray : ApplicationContext
     private bool _busy;
     private bool _exiting;
 
-    public HubTray()
+    public HubTray(bool startWithWindows)
     {
         using var iconStream = typeof(HubTray).Assembly.GetManifestResourceStream("SCSTelemetryHub.Tray.Icon")
             ?? throw new InvalidOperationException("The application icon is missing.");
@@ -61,7 +62,17 @@ internal sealed class HubTray : ApplicationContext
         DetectGames();
         _window.Shown += async (_, _) => await RefreshAsync();
         _timer.Start();
-        ShowWindow();
+        ShowAction(() => _startup.Checked = WindowsStartup.IsEnabled());
+        if (startWithWindows)
+            Application.Idle += StartAtSignIn;
+        else
+            ShowWindow();
+    }
+
+    private void StartAtSignIn(object? sender, EventArgs e)
+    {
+        Application.Idle -= StartAtSignIn;
+        StartServer();
     }
 
     private ToolStripMenuItem CreateLanguageMenu()
@@ -119,6 +130,13 @@ internal sealed class HubTray : ApplicationContext
         copy.Click += (_, _) => ShowAction(() => Clipboard.SetText(ServerProcess.DashboardUrl));
         layout.Controls.Add(ButtonRow(_start, _stop, open, copy));
         layout.Controls.Add(_demo);
+        _startup.Click += (_, _) => ShowAction(() =>
+        {
+            bool enabled = !_startup.Checked;
+            WindowsStartup.SetEnabled(enabled);
+            _startup.Checked = enabled;
+        });
+        layout.Controls.Add(_startup);
 
         foreach (var game in Game.All)
         {
@@ -312,7 +330,7 @@ internal sealed class HubTray : ApplicationContext
     private void ShowAction(Action action)
     {
         try { action(); }
-        catch (UnauthorizedAccessException)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException)
         {
             ShowMessage(T("AccessDenied"));
         }
@@ -346,6 +364,7 @@ internal sealed class HubTray : ApplicationContext
     {
         if (disposing)
         {
+            Application.Idle -= StartAtSignIn;
             _timer.Dispose();
             _icon.Dispose();
             _menu.Dispose();

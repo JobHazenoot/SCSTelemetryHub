@@ -36,7 +36,8 @@ internal sealed class ServerProcess : IDisposable
         if (IsOwned) return;
         ReadExit();
         ExitMessage = null;
-        if (PortIsOccupied())
+        bool allowLan = File.Exists(Path.Combine(AppContext.BaseDirectory, "lan-enabled"));
+        if (PortIsOccupied(allowLan ? IPAddress.Any : IPAddress.Loopback))
             throw new InvalidOperationException(T("PortBusy", Port));
 
         string directory = Path.Combine(AppContext.BaseDirectory, "server");
@@ -54,7 +55,7 @@ internal sealed class ServerProcess : IDisposable
             RedirectStandardError = true
         };
         startInfo.ArgumentList.Add("--urls");
-        startInfo.ArgumentList.Add("http://127.0.0.1:5180");
+        startInfo.ArgumentList.Add(allowLan ? $"http://0.0.0.0:{Port}" : $"http://127.0.0.1:{Port}");
         startInfo.ArgumentList.Add($"--Telemetry:Demo={demo.ToString().ToLowerInvariant()}");
         startInfo.ArgumentList.Add("--Telemetry:StopWithStdin=true");
 
@@ -135,9 +136,9 @@ internal sealed class ServerProcess : IDisposable
         process.Dispose();
     }
 
-    private static bool PortIsOccupied()
+    private static bool PortIsOccupied(IPAddress address)
     {
-        var listener = new TcpListener(IPAddress.Loopback, Port) { ExclusiveAddressUse = true };
+        var listener = new TcpListener(address, Port) { ExclusiveAddressUse = true };
         try { listener.Start(); return false; }
         catch (SocketException) { return true; }
         finally { listener.Stop(); }

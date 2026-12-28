@@ -19,7 +19,7 @@ AppSupportURL=https://github.com/JobHazenoot/SCSTelemetryHub/issues
 DefaultDirName={autopf}\SCS Telemetry Hub
 DefaultGroupName=SCS Telemetry Hub
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog commandline
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
@@ -50,9 +50,19 @@ en.PluginFailure=The plugin check could not finish. Use the tray app to install 
 nl.PluginFailure=De plugincontrole kon niet worden afgerond. Gebruik de tray-app om de plugins te installeren.
 en.CleanupWarning=One or more plugins could not be removed. Close ETS2 and ATS; if needed, remove scs-telemetry-hub.dll from the game's bin\win_x64\plugins folder.
 nl.CleanupWarning=Een of meer plugins konden niet worden verwijderd. Sluit ETS2 en ATS. Verwijder zo nodig scs-telemetry-hub.dll uit de map bin\win_x64\plugins van het spel.
+en.StartupTask=Start the telemetry server when I sign in to Windows
+nl.StartupTask=Start de telemetrieserver wanneer ik me aanmeld bij Windows
+en.StartupWarning=Windows startup could not be configured. You can try again in the tray app.
+nl.StartupWarning=Automatisch opstarten kon niet worden ingesteld. Je kunt het opnieuw proberen in de tray-app.
+en.FirewallTask=Allow dashboards from other devices on my private local network
+nl.FirewallTask=Sta dashboards toe vanaf andere apparaten op mijn lokale privénetwerk
+en.FirewallWarning=Setup could not configure access from your local network. See the setup log for details.
+nl.FirewallWarning=De setup kon toegang vanaf je lokale netwerk niet instellen. Zie het installatielogboek voor details.
 
 [Tasks]
 Name: "gameplugins"; Description: "{cm:PluginTask}"
+Name: "startup"; Description: "{cm:StartupTask}"; Flags: unchecked checkedonce
+Name: "firewall"; Description: "{cm:FirewallTask}"; Check: IsAdminInstallMode; Flags: unchecked
 
 [Files]
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -64,15 +74,71 @@ Name: "{autoprograms}\SCS Telemetry Hub"; Filename: "{app}\SCSTelemetryHub.Tray.
 Filename: "{app}\SCSTelemetryHub.Tray.exe"; Description: "{cm:LaunchHub}"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [Code]
-procedure CurStepChanged(CurStep: TSetupStep);
+const
+  FirewallRuleName = 'SCS Telemetry Hub (Private LAN)';
+
+procedure ReportSetupWarning(const MessageName: String);
+begin
+  Log(CustomMessage(MessageName));
+  if not WizardSilent then
+    SuppressibleMsgBox(CustomMessage(MessageName), mbInformation, MB_OK, IDOK);
+end;
+
+function RunFirewallCommand(const Arguments: String): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := Exec(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall ' + Arguments,
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+  if not Result then
+    Log('Firewall command failed (code ' + IntToStr(ResultCode) + '): ' + Arguments);
+end;
+
+procedure RemoveLanAccess;
+var
+  Marker: String;
+begin
+  Marker := ExpandConstant('{app}\lan-enabled');
+  if not IsAdminInstallMode or not FileExists(Marker) then
+    Exit;
+
+  if not DeleteFile(Marker) then
+    Log('Could not remove the LAN configuration file.');
+  RunFirewallCommand('delete rule name="' + FirewallRuleName + '" dir=in');
+end;
+
+procedure EnableLanAccess;
+var
+  Server, Marker: String;
+begin
+  Server := ExpandConstant('{app}\server\SCSTelemetryHub.Server.exe');
+  Marker := ExpandConstant('{app}\lan-enabled');
+  RunFirewallCommand('delete rule name="' + FirewallRuleName + '" dir=in');
+  if FileExists(Marker) and not DeleteFile(Marker) then
+  begin
+    ReportSetupWarning('FirewallWarning');
+    Exit;
+  end;
+  if not RunFirewallCommand('add rule name="' + FirewallRuleName + '" dir=in action=allow' +
+      ' program="' + Server + '" protocol=TCP localport=5180 remoteip=LocalSubnet' +
+      ' profile=private edge=no') then
+  begin
+    ReportSetupWarning('FirewallWarning');
+    Exit;
+  end;
+  if not SaveStringToFile(Marker, 'enabled', False) then
+  begin
+    RunFirewallCommand('delete rule name="' + FirewallRuleName + '" dir=in');
+    ReportSetupWarning('FirewallWarning');
+  end;
+end;
+
+procedure InstallGamePlugins;
 var
   ReportFile, Summary: String;
   Lines: TArrayOfString;
   I, ResultCode: Integer;
 begin
-  if (CurStep <> ssPostInstall) or not WizardIsTaskSelected('gameplugins') then
-    Exit;
-
   ReportFile := ExpandConstant('{tmp}\plugins.txt');
   if Exec(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'),
       '--setup-plugins "' + ReportFile + '" ' + ActiveLanguage,
@@ -93,12 +159,39 @@ begin
     SuppressibleMsgBox(Summary, mbInformation, MB_OK, IDOK);
 end;
 
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+begin
+  if CurStep <> ssPostInstall then
+    Exit;
+  if IsAdminInstallMode and WizardIsTaskSelected('firewall') then
+    EnableLanAccess
+  else
+    RemoveLanAccess;
+
+  if WizardIsTaskSelected('startup') then
+    if not ExecAsOriginalUser(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'), '--enable-startup',
+      ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+      ReportSetupWarning('StartupWarning');
+
+  if WizardIsTaskSelected('gameplugins') then
+    InstallGamePlugins;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   ResultCode: Integer;
 begin
-  if (CurUninstallStep <> usUninstall) or
-      not FileExists(ExpandConstant('{app}\setup-plugins.json')) then
+  if CurUninstallStep <> usUninstall then
+    Exit;
+
+  RemoveLanAccess;
+  if not Exec(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'), '--disable-startup',
+      ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+    Log('Could not remove the Windows startup entry for the current account.');
+
+  if not FileExists(ExpandConstant('{app}\setup-plugins.json')) then
     Exit;
 
   if not Exec(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'), '--remove-setup-plugins',

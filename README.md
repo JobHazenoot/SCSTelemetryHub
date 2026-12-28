@@ -74,8 +74,23 @@ tray app, the dashboard server and their .NET 10 runtimes. It adds a Start Menu
 shortcut and installs the plugin in detected Steam games when the game folders
 are writable. The installer reports the result separately for each game. A game
 still running, an alternate location or a protected folder can be handled
-afterward through the tray app. Setup also offers an all-users installation
-for systems that require administrator access.
+afterward through the tray app. For a new installation, setup defaults to
+**Install for all users** under Program Files and requests administrator
+approval. Choose **Install for me only** to install under
+`%LOCALAPPDATA%\Programs` without administrator approval. When updating an
+existing installation, setup uses its current install mode.
+
+Two optional setup tasks are available:
+
+- **Start the telemetry server when I sign in to Windows** enables startup
+  for your Windows account. The tray app starts in the background and starts
+  the server in live mode. You can change this setting in the tray app.
+- **Allow dashboards from other devices on my private local network** is
+  available in the all-users installation. It enables network listening and
+  creates an inbound Windows Firewall rule for the server executable on
+  TCP port 5180, limited to the local subnet and the Private network profile.
+  Leave it unchecked for dashboards on this PC only. To change it later,
+  run setup again. The uninstaller removes the setup's firewall rule.
 
 To build the unsigned installer, first extract the SCS SDK as described above
 and install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run:
@@ -113,6 +128,11 @@ Visual Studio. The build places the server and dashboard alongside the tray app.
 
 The tray app uses local port 5180. If you have an existing server running on
 that port, stop it before starting a tray-managed server.
+
+With private network access enabled in setup, run `ipconfig` on the PC to
+find the IPv4 address of the active network adapter. On a device on the same
+local network, open `http://<PC IPv4 address>:5180/dashboards.html`.
+The tray app's **Copy URL** button copies the address for use on the PC itself.
 
 ### From the command line
 
