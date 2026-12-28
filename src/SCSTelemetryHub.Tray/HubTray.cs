@@ -13,13 +13,13 @@ internal sealed class HubTray : ApplicationContext
     private readonly Form _window = new()
     {
         Text = "SCS Telemetry Hub",
-        Icon = SystemIcons.Application,
         StartPosition = FormStartPosition.CenterScreen,
         ClientSize = new Size(565, 355),
         MinimumSize = new Size(510, 365),
         AutoScaleMode = AutoScaleMode.Dpi
     };
     private readonly NotifyIcon _icon;
+    private readonly Icon _appIcon;
     private readonly ContextMenuStrip _menu = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 2000 };
     private readonly Label _serverStatus = new() { AutoSize = true, Text = T("CheckingServer") };
@@ -35,6 +35,10 @@ internal sealed class HubTray : ApplicationContext
 
     public HubTray()
     {
+        using var iconStream = typeof(HubTray).Assembly.GetManifestResourceStream("SCSTelemetryHub.Tray.Icon")
+            ?? throw new InvalidOperationException("The application icon is missing.");
+        _appIcon = new Icon(iconStream, SystemInformation.SmallIconSize);
+        _window.Icon = _appIcon;
         BuildWindow();
         _menu.Items.Add(T("ShowStatus"), null, (_, _) => ShowWindow());
         _menu.Items.Add(T("OpenDashboard"), null, (_, _) => OpenDashboard());
@@ -48,7 +52,7 @@ internal sealed class HubTray : ApplicationContext
         _icon = new NotifyIcon
         {
             Text = "SCS Telemetry Hub",
-            Icon = SystemIcons.Application,
+            Icon = _appIcon,
             ContextMenuStrip = _menu,
             Visible = true
         };
@@ -346,6 +350,7 @@ internal sealed class HubTray : ApplicationContext
             _icon.Dispose();
             _menu.Dispose();
             _window.Dispose();
+            _appIcon.Dispose();
             _server.Dispose();
         }
         base.Dispose(disposing);

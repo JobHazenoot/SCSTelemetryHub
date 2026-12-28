@@ -1,0 +1,9 @@
+# Application icon
+
+`scs-telemetry-hub.png` is the original image, created with the built-in
+image generation tool. `scs-telemetry-hub.ico` keeps the transparent
+background and includes sizes from 16 to 256 px for Windows.
+
+Prompt:
+
+> Use case: logo-brand. Original Windows application and tray icon for SCS Telemetry Hub. Center one bold matte charcoal instrument tile with softly rounded corners, a thick warm amber speedometer arc and a single compact illuminated needle angled up and right. Simple high-contrast shapes with a subtle cool graphite edge. Flat vector-like finish, square canvas, design occupies roughly 86 percent of the canvas, genuinely transparent background outside the tile. Readable at 16 pixels. No text, numbers, official branding, scenery, mockup, or watermark.

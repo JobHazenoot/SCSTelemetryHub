@@ -3,18 +3,24 @@ namespace SCSTelemetryHub.Tray;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static int Main(string[] args)
     {
+        if (args is ["--setup-plugins", var report, var language])
+            return SetupPlugins.Install(report, language);
+        if (args is ["--remove-setup-plugins"])
+            return SetupPlugins.Remove();
+
         UiLanguage.Initialize();
         using var instance = new Mutex(true, @"Local\SCSTelemetryHub.Tray", out bool firstInstance);
         ApplicationConfiguration.Initialize();
         if (!firstInstance)
         {
             MessageBox.Show(UiLanguage.T("AlreadyRunning"), "SCS Telemetry Hub");
-            return;
+            return 0;
         }
 
         using var app = new HubTray();
         Application.Run(app);
+        return 0;
     }
 }

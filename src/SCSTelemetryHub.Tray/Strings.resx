@@ -49,4 +49,8 @@
   <data name="Language" xml:space="preserve"><value>Language</value></data>
   <data name="WindowsLanguage" xml:space="preserve"><value>Windows default</value></data>
   <data name="LanguageSaved" xml:space="preserve"><value>Language saved. Exit and reopen the tray app to apply it.</value></data>
+  <data name="SetupNotFound" xml:space="preserve"><value>{0}: not detected. If installed elsewhere, choose the game folder in the tray app.</value></data>
+  <data name="SetupInstalled" xml:space="preserve"><value>{0}: plugin installed.</value></data>
+  <data name="SetupUpToDate" xml:space="preserve"><value>{0}: plugin is already up to date.</value></data>
+  <data name="SetupSkipped" xml:space="preserve"><value>{0}: plugin skipped.</value></data>
 </root>

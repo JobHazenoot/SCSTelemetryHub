@@ -34,6 +34,7 @@ internal static partial class GameSupport
 {
     private const string DllName = "scs-telemetry-hub.dll";
     private const string SourceLicenseName = "scs-sdk-license.txt";
+    private const string InstalledLicenseName = "scs-telemetry-hub-sdk-license.txt";
     private static readonly string SettingsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "SCSTelemetryHub", "games.json");
@@ -116,7 +117,12 @@ internal static partial class GameSupport
     }
 
     public static bool HasPlugin(Game game, string directory) =>
-        File.Exists(Path.Combine(game.PluginDirectory(directory), DllName));
+        File.Exists(PluginPath(game, directory));
+
+    public static string PluginPath(Game game, string directory) => Path.Combine(game.PluginDirectory(directory), DllName);
+
+    public static string PluginLicensePath(Game game, string directory) =>
+        Path.Combine(game.PluginDirectory(directory), InstalledLicenseName);
 
     public static bool Install(Game game, string directory)
     {
@@ -128,7 +134,7 @@ internal static partial class GameSupport
 
         string destination = game.PluginDirectory(directory);
         string sourceDll = Path.Combine(source, DllName);
-        string targetDll = Path.Combine(destination, DllName);
+        string targetDll = PluginPath(game, directory);
         if (File.Exists(targetDll) && ComputeHash(sourceDll).SequenceEqual(ComputeHash(targetDll)))
             return false;
 
@@ -137,7 +143,7 @@ internal static partial class GameSupport
 
         Directory.CreateDirectory(destination);
         File.Copy(Path.Combine(source, SourceLicenseName),
-            Path.Combine(destination, "scs-telemetry-hub-sdk-license.txt"), overwrite: true);
+            PluginLicensePath(game, directory), overwrite: true);
 
         string temporaryDll = Path.Combine(destination, $".{Guid.NewGuid():N}.tmp");
         try
@@ -157,6 +163,8 @@ internal static partial class GameSupport
         using var stream = File.OpenRead(file);
         return SHA256.HashData(stream);
     }
+
+    public static string FileHash(string file) => Convert.ToHexString(ComputeHash(file));
 
     private static string? FindPluginDirectory()
     {

@@ -49,4 +49,8 @@
   <data name="Language" xml:space="preserve"><value>Taal</value></data>
   <data name="WindowsLanguage" xml:space="preserve"><value>Windows-taal</value></data>
   <data name="LanguageSaved" xml:space="preserve"><value>Taal opgeslagen. Sluit de tray-app af en open hem opnieuw om de taal toe te passen.</value></data>
+  <data name="SetupNotFound" xml:space="preserve"><value>{0}: niet gevonden. Kies bij een afwijkende installatie de spelmap in de tray-app.</value></data>
+  <data name="SetupInstalled" xml:space="preserve"><value>{0}: plugin geïnstalleerd.</value></data>
+  <data name="SetupUpToDate" xml:space="preserve"><value>{0}: plugin is al bijgewerkt.</value></data>
+  <data name="SetupSkipped" xml:space="preserve"><value>{0}: plugin overgeslagen.</value></data>
 </root>

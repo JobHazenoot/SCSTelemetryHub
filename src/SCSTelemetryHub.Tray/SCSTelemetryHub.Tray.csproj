@@ -4,20 +4,23 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <NeutralLanguage>en</NeutralLanguage>
+    <ApplicationIcon>..\..\assets\scs-telemetry-hub.ico</ApplicationIcon>
+    <BundleServerBuild Condition="'$(BundleServerBuild)' == ''">true</BundleServerBuild>
     <ServerProject>..\SCSTelemetryHub.Server\SCSTelemetryHub.Server.csproj</ServerProject>
     <PluginOutput>..\..\out\build\windows-x64\native\SCSTelemetryHub.Plugin\Release</PluginOutput>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="$(ServerProject)" ReferenceOutputAssembly="false" Private="false" />
+    <EmbeddedResource Include="$(ApplicationIcon)" LogicalName="SCSTelemetryHub.Tray.Icon" />
+    <ProjectReference Include="$(ServerProject)" ReferenceOutputAssembly="false" Private="false" Condition="'$(BundleServerBuild)' == 'true'" />
     <ProjectReference Include="..\SCSTelemetryHub.Core\SCSTelemetryHub.Core.csproj" />
-    <Content Include="..\SCSTelemetryHub.Server\wwwroot\**\*" Link="server\wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\SCSTelemetryHub.Server\wwwroot\**\*" Link="server\wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="'$(BundleServerBuild)' == 'true'" />
     <Content Include="$(PluginOutput)\scs-telemetry-hub.dll;$(PluginOutput)\scs-sdk-license.txt"
              Condition="Exists('$(PluginOutput)\scs-telemetry-hub.dll')"
              Link="plugin\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <Target Name="CollectServerFiles" BeforeTargets="CopyFilesToOutputDirectory;ComputeFilesToPublish">
+  <Target Name="CollectServerFiles" BeforeTargets="CopyFilesToOutputDirectory;ComputeFilesToPublish" Condition="'$(BundleServerBuild)' == 'true'">
     <MSBuild Projects="$(ServerProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)"
              RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained">
       <Output TaskParameter="TargetOutputs" ItemName="ServerTarget" />
@@ -31,7 +34,7 @@
     <Copy SourceFiles="@(ServerFiles)" DestinationFolder="$(OutDir)server" SkipUnchangedFiles="true" />
   </Target>
 
-  <Target Name="IncludeServerInPublish" AfterTargets="ComputeFilesToPublish" DependsOnTargets="CollectServerFiles">
+  <Target Name="IncludeServerInPublish" AfterTargets="ComputeFilesToPublish" DependsOnTargets="CollectServerFiles" Condition="'$(BundleServerBuild)' == 'true'">
     <ItemGroup>
       <ResolvedFileToPublish Include="@(ServerFiles)" RelativePath="server\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>

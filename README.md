@@ -38,6 +38,11 @@ See [docs/architecture.md](docs/architecture.md) for the design principles.
 
 ## Requirements
 
+The Windows installer includes .NET. Installing and using the app on
+Windows x64 does not require the .NET SDK, runtime or Visual Studio.
+
+### Build tools
+
 - Visual Studio 2026 with ASP.NET and C++ desktop workloads
 - .NET 11 SDK (the applications target .NET 10)
 - CMake support for Visual Studio
@@ -61,6 +66,27 @@ Build the native plugin from Visual Studio or with CMake:
 cmake --preset windows-x64
 cmake --build --preset windows-x64-release
 ```
+
+## Windows setup
+
+Close ETS2 and ATS before installing. The English/Dutch setup installs the
+tray app, the dashboard server and their .NET 10 runtimes. It adds a Start Menu
+shortcut and installs the plugin in detected Steam games when the game folders
+are writable. The installer reports the result separately for each game. A game
+still running, an alternate location or a protected folder can be handled
+afterward through the tray app. Setup also offers an all-users installation
+for systems that require administrator access.
+
+To build the unsigned installer, first extract the SCS SDK as described above
+and install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run:
+
+```powershell
+./installer/Build-Setup.ps1
+```
+
+The installer is written to `out/setup`. The uninstaller removes the app and
+plugins originally installed by setup whose files still match. Game files and
+tray settings are preserved.
 
 ## Live telemetry on Windows
 
