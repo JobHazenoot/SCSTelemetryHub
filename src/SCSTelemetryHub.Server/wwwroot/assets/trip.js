@@ -18,6 +18,8 @@ await connectExample(({
     set('profile', vehicle ? (ats ? 'ATS' : 'ETS2') : '');
     set('distance', routeActive ? distance(routeMeters / 1000) : missing);
     set('duration', routeActive ? duration(routeSeconds / 60) : missing);
+    set('arrival', routeActive && Number.isFinite(now) && Number.isFinite(routeSeconds) && routeSeconds >= 0
+        ? gameTime(now + Math.round(routeSeconds / 60)) : missing);
     set('clock', gameTime(now));
     set('rest', Number.isFinite(rest) ? duration(Math.max(0, rest)) : missing);
     set('fuel', Number.isFinite(vehicle?.fuelPercent) ? number(vehicle.fuelPercent) + '%' : missing);
@@ -25,7 +27,10 @@ await connectExample(({
 
     fields['no-job'].hidden = Boolean(trip);
     fields['job-details'].hidden = !trip;
+    fields['deadline-detail'].hidden = true;
+    fields['destination-company'].hidden = true;
     set('job-kind', trip ? labels[trip.type] : '');
+    set('destination', routeActive ? labels.activeRoute : labels.noRoute);
     if (!trip) return;
 
     const { type, job } = trip;
@@ -34,7 +39,8 @@ await connectExample(({
     const stageCount = job['bus.stages.count'];
     const currentStage = Number.isInteger(stage) && Number.isInteger(stageCount) && stage >= 0 && stage < stageCount;
     set('origin', (coach ? job['source_stop.name']?.[stage] : job['source.city']) || missing);
-    set('destination', (coach ? job['destination_stop.name']?.[stage] : job['destination.city']) || missing);
+    const destination = coach ? job['destination_stop.name']?.[stage] : job['destination.city'];
+    if (destination) set('destination', destination);
     for (const [id, key] of [['origin-company', 'source.company'], ['destination-company', 'destination.company']]) {
         fields[id].hidden = coach || !job[key];
         set(id, fields[id].hidden ? '' : job[key]);
@@ -45,7 +51,6 @@ await connectExample(({
     fields['cargo-detail'].hidden = coach;
     fields['mass-detail'].hidden = type !== 'freight';
     fields['damage-detail'].hidden = type !== 'freight';
-    fields['deadline-detail'].hidden = coach;
     set('cargo', simulated && job['cargo.id'] === 'steel_coils' ? labels.demoCargo : job.cargo || missing);
     const mass = job['cargo.mass'];
     set('mass', Number.isFinite(mass) ? withUnit(ats ? mass * 2.20462262 : mass, ats ? 'lb' : 'kg') : missing);
@@ -55,7 +60,11 @@ await connectExample(({
     set('planned', distance(job['planned_distance.km']));
 
     const deadline = job['delivery.time'];
-    const remaining = Number.isFinite(now) && deadline > 0 ? deadline - now : NaN;
-    fields.deadline.dataset.late = String(remaining < 0);
-    set('deadline', remaining < 0 ? labels.overdue + ' · ' + duration(-remaining) : duration(remaining));
+    if (!coach && Number.isFinite(deadline) && deadline > 0) {
+        fields['deadline-detail'].hidden = false;
+        const remaining = deadline - now;
+        fields['deadline-left'].dataset.late = String(remaining < 0);
+        set('deadline', gameTime(deadline));
+        set('deadline-left', remaining < 0 ? labels.overdue + ' · ' + duration(-remaining) : duration(remaining));
+    }
 });

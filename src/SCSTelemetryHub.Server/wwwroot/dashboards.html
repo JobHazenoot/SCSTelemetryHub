@@ -5,35 +5,42 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SCS Telemetry Hub · Dashboards</title>
     <link rel="stylesheet" href="/assets/dashboards.css">
-    <link rel="stylesheet" href="/assets/examples.css">
+    <script type="module" src="/assets/chooser.js"></script>
 </head>
 <body data-title="chooserTitle">
     <div class="shell">
         <header class="topbar">
             <a class="brand" href="/dashboards.html">SCS Telemetry Hub</a>
+            <div class="status" id="status" role="status"><span>Connecting…</span></div>
         </header>
         <main>
             <div class="page-head">
                 <h1 data-text="choose">Choose a dashboard</h1>
                 <p data-text="chooseHelp">Open a different view on each screen. All views share the same live session.</p>
             </div>
-            <div class="card-grid">
-                <a class="panel choice" href="/dashboard.html">
-                    <div class="choice-art art-driving" aria-hidden="true">
-                        <div class="art-dial">72</div>
-                        <div class="art-bars"><span></span><span></span><span></span></div>
+            <details class="panel share" id="share">
+                <summary data-text="share">Open on another device</summary>
+                <div class="share-body">
+                    <p id="share-message" role="status"></p>
+                    <div class="share-address" id="share-address" hidden>
+                        <label for="addresses" data-text="address">Network address</label>
+                        <select id="addresses"></select>
+                        <a id="share-url"></a>
+                        <img id="share-qr" width="160" height="160" alt="QR code for the dashboard picker">
                     </div>
+                </div>
+            </details>
+            <div class="card-grid">
+                <a class="panel choice" href="/dashboards/driving.html">
+                    <img class="choice-preview" data-preview="driving" src="/assets/previews/driving.en.webp" alt="">
                     <div class="choice-content">
-                        <h2 data-text="driving">Driving dashboard</h2>
+                        <div class="choice-title"><h2 data-text="driving">Driving dashboard</h2><span data-text="recommended">Default</span></div>
                         <p data-text="drivingText">Speed, gear and vehicle status alongside your route and fuel.</p>
                         <span class="choice-action" data-text="openDriving">Open driving dashboard</span>
                     </div>
                 </a>
                 <a class="panel choice" href="/dashboards/phone.html">
-                    <div class="choice-art art-phone" aria-hidden="true">
-                        <b class="digits">72</b>
-                        <div class="art-bars"><span></span><span></span><span></span></div>
-                    </div>
+                    <img class="choice-preview preview-phone" data-preview="phone" src="/assets/previews/phone.en.webp" alt="">
                     <div class="choice-content">
                         <h2 data-text="phone">Compact driving view</h2>
                         <p data-text="phoneText">Large speed and gear readouts with fuel and the speed limit, sized for a phone.</p>
@@ -41,32 +48,26 @@
                     </div>
                 </a>
                 <a class="panel choice" href="/dashboards/trip.html">
-                    <div class="choice-art art-trip" aria-hidden="true">
-                        <div class="art-stops"><span></span><span></span></div>
-                        <div class="art-bars"><span></span><span></span><span></span></div>
-                    </div>
+                    <img class="choice-preview" data-preview="trip" src="/assets/previews/trip.en.webp" alt="">
                     <div class="choice-content">
                         <h2 data-text="trip">Trip and job overview</h2>
                         <p data-text="tripText">Route distance, time remaining and current job details side by side for a tablet.</p>
                         <span class="choice-action" data-text="openTrip">Open trip overview</span>
                     </div>
                 </a>
-                <a class="panel choice" href="/dashboards/telemetry.html">
-                    <div class="choice-art art-grid" aria-hidden="true">
-                        <span></span><span></span><span></span><span></span><span></span><span></span>
-                    </div>
+            </div>
+            <section class="diagnostics">
+                <h2 data-text="diagnostics">Diagnostics</h2>
+                <a class="panel choice diagnostics-choice" href="/dashboards/telemetry.html">
+                    <img class="choice-preview" data-preview="telemetry" src="/assets/previews/telemetry.en.webp" alt="">
                     <div class="choice-content">
-                        <h2 data-text="monitor">Telemetry monitor</h2>
+                        <h3 data-text="monitor">Telemetry monitor</h3>
                         <p data-text="monitorText">A compact view of the individual values for testing a connection or developing a dashboard.</p>
                         <span class="choice-action" data-text="openMonitor">Open telemetry monitor</span>
                     </div>
                 </a>
-            </div>
+            </section>
         </main>
     </div>
-    <script type="module">
-        import { setupLanguage } from '/assets/dashboard-ui.js';
-        setupLanguage();
-    </script>
 </body>
 </html>

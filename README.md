@@ -201,10 +201,11 @@ variable in the server's debug profile. Demo mode is off by default.
 Open the [dashboard picker](http://localhost:5180/dashboards.html) and choose
 the driving dashboard, compact phone view, tablet trip and job overview, or
 telemetry monitor. Demo mode includes a freight job to preview the tablet view.
-Each dashboard has a direct URL, so
-different browser tabs and devices can open different views of the same
-session wherever they can reach the server. The driving views and trip
-overview use kilometres in ETS2 and miles in ATS.
+Each dashboard has a direct URL. With local network access enabled in setup,
+choose **Open on another device** in the picker for the network address and
+QR code. Different devices can use different dashboards for the same session.
+The driving views and trip overview use kilometres in ETS2 and miles in ATS.
+`/dashboard.html` redirects to `/dashboards/driving.html` for existing bookmarks.
 
 The built-in dashboards use the tray app’s language preference from
 `GET /api/v1/ui-language`. Refresh the page after changing that preference.

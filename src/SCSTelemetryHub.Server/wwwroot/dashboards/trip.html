@@ -20,50 +20,60 @@
         <main>
             <div class="page-head"><h1 data-text="trip">Trip and job overview</h1></div>
             <div class="trip-grid">
-                <section class="panel trip-job">
-                    <div class="panel-heading">
-                        <h2 data-text="currentJob">Current job</h2>
-                        <span id="job-kind" class="game-profile"></span>
-                    </div>
-                    <p class="trip-empty" id="no-job" data-text="noJob">No active job</p>
-                    <div id="job-details" hidden>
-                        <dl class="trip-stops measure">
-                            <div>
-                                <dt class="measure-label" data-text="origin">Departure</dt>
-                                <dd id="origin">—</dd>
-                                <dd class="company" id="origin-company" hidden></dd>
-                            </div>
-                            <div>
-                                <dt class="measure-label" data-text="destination">Destination</dt>
-                                <dd id="destination">—</dd>
-                                <dd class="company" id="destination-company" hidden></dd>
-                            </div>
-                        </dl>
-                        <dl class="trip-details measure">
-                            <div id="cargo-detail"><dt class="measure-label" data-text="cargo">Cargo</dt><dd id="cargo">—</dd></div>
-                            <div id="mass-detail"><dt class="measure-label" data-text="cargoMass">Cargo weight</dt><dd class="digits" id="mass">—</dd></div>
-                            <div id="damage-detail"><dt class="measure-label" data-text="cargoDamage">Cargo damage</dt><dd class="digits" id="damage">—</dd></div>
-                            <div id="stage-detail" hidden><dt class="measure-label" data-text="stage">Stage</dt><dd class="digits" id="stage">—</dd></div>
-                            <div><dt class="measure-label" data-text="reward">Expected income</dt><dd class="digits" id="reward">—</dd></div>
-                            <div id="deadline-detail"><dt class="measure-label" data-text="deliveryWindow">Delivery window</dt><dd class="digits" id="deadline">—</dd></div>
-                            <div><dt class="measure-label" data-text="plannedDistance">Planned distance</dt><dd class="digits" id="planned">—</dd></div>
-                        </dl>
-                    </div>
-                </section>
                 <section class="panel trip-navigation">
                     <div class="panel-heading"><h2 data-text="tripStatus">Trip status</h2><span id="profile" class="game-profile"></span></div>
+                    <div class="trip-target">
+                        <p class="measure-label" data-text="destination">Destination</p>
+                        <p class="destination" id="destination">—</p>
+                        <p class="company" id="destination-company" hidden></p>
+                    </div>
                     <dl class="trip-details measure">
                         <div><dt class="measure-label" data-text="distance">Distance left</dt><dd class="digits" id="distance">—</dd></div>
                         <div><dt class="measure-label" data-text="travelTime">Time left</dt><dd class="digits" id="duration">—</dd></div>
+                        <div><dt class="measure-label" data-text="arrival">Estimated arrival (game time)</dt><dd class="digits" id="arrival">—</dd></div>
                         <div><dt class="measure-label" data-text="gameTime">Game time</dt><dd class="digits" id="clock">—</dd></div>
-                        <div><dt class="measure-label" data-text="rest">Next rest</dt><dd class="digits" id="rest">—</dd></div>
-                        <div><dt class="measure-label" data-text="fuel">Fuel</dt><dd class="digits" id="fuel">—</dd></div>
-                        <div><dt class="measure-label" data-text="range">Range</dt><dd class="digits" id="range">—</dd></div>
+                    </dl>
+                    <dl class="route-deadline trip-details measure" id="deadline-detail" hidden>
+                        <div><dt class="measure-label" data-text="deadline">Delivery deadline (game time)</dt><dd class="digits" id="deadline">—</dd></div>
+                        <div><dt class="measure-label" data-text="timeToDeliver">Time to deliver</dt><dd class="digits" id="deadline-left">—</dd></div>
                     </dl>
                 </section>
+                <div class="trip-secondary">
+                    <section class="panel trip-job">
+                        <div class="panel-heading">
+                            <h2 data-text="currentJob">Current job</h2>
+                            <span id="job-kind" class="game-profile"></span>
+                        </div>
+                        <p class="trip-empty" id="no-job" data-text="noJob">No active job</p>
+                        <div id="job-details" hidden>
+                            <dl class="trip-origin measure">
+                                <div>
+                                    <dt class="measure-label" data-text="origin">Departure</dt>
+                                    <dd id="origin">—</dd>
+                                    <dd class="company" id="origin-company" hidden></dd>
+                                </div>
+                            </dl>
+                            <dl class="trip-details measure">
+                                <div id="cargo-detail"><dt class="measure-label" data-text="cargo">Cargo</dt><dd id="cargo">—</dd></div>
+                                <div id="mass-detail"><dt class="measure-label" data-text="cargoMass">Cargo weight</dt><dd class="digits" id="mass">—</dd></div>
+                                <div id="damage-detail"><dt class="measure-label" data-text="cargoDamage">Cargo damage</dt><dd class="digits" id="damage">—</dd></div>
+                                <div id="stage-detail" hidden><dt class="measure-label" data-text="stage">Stage</dt><dd class="digits" id="stage">—</dd></div>
+                                <div><dt class="measure-label" data-text="reward">Expected income</dt><dd class="digits" id="reward">—</dd></div>
+                                <div><dt class="measure-label" data-text="plannedDistance">Planned distance</dt><dd class="digits" id="planned">—</dd></div>
+                            </dl>
+                        </div>
+                    </section>
+                    <section class="panel trip-vehicle">
+                        <div class="panel-heading"><h2 data-text="vehicle">Vehicle</h2></div>
+                        <dl class="trip-details measure">
+                            <div><dt class="measure-label" data-text="rest">Next rest</dt><dd class="digits" id="rest">—</dd></div>
+                            <div><dt class="measure-label" data-text="fuel">Fuel</dt><dd class="digits" id="fuel">—</dd></div>
+                            <div><dt class="measure-label" data-text="range">Range</dt><dd class="digits" id="range">—</dd></div>
+                        </dl>
+                    </section>
+                </div>
             </div>
         </main>
-        <footer class="bottom"><a class="raw-link" href="/api/v1/telemetry" data-text="raw">Open raw JSON</a></footer>
     </div>
 </body>
 </html>

@@ -1,6 +1,7 @@
 using System.Net.WebSockets;
 using System.Globalization;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting.Server;
 using SCSTelemetryHub.Core;
 using SCSTelemetryHub.Server;
 
@@ -43,6 +44,9 @@ app.MapGet("/", () => Results.Ok(new
     apiVersion = "v1"
 }));
 
+app.MapGet("/dashboard.html", (HttpContext context) => Results.LocalRedirect(
+    "/dashboards/driving.html" + context.Request.QueryString));
+
 app.MapGet("/api/health", () => Results.Ok(new
 {
     status = "healthy",
@@ -50,6 +54,11 @@ app.MapGet("/api/health", () => Results.Ok(new
 }));
 
 app.MapGet("/api/v1/telemetry", (TelemetrySnapshotStore store) => Results.Ok(store.Current));
+app.MapGet("/api/v1/dashboard-addresses", (HttpContext context, IServer server) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    return Results.Ok(DashboardNetwork.GetUrls(context, server));
+});
 app.MapGet("/api/v1/ui-language", (HttpContext context) =>
 {
     context.Response.Headers.CacheControl = "no-store";

@@ -18,23 +18,36 @@
         </header>
         <main>
             <div class="page-head"><h1 data-text="monitor">Telemetry monitor</h1></div>
-            <dl class="monitor-grid measure digits">
-                <div class="panel"><dt class="measure-label" data-text="speed">Speed</dt><dd id="speed">—</dd></div>
-                <div class="panel"><dt class="measure-label" data-text="engine">Engine speed</dt><dd id="rpm">—</dd></div>
-                <div class="panel"><dt class="measure-label" data-text="gear">Gear</dt><dd id="gear">—</dd></div>
-                <div class="panel"><dt class="measure-label" data-text="fuel">Fuel</dt><dd id="fuel">—</dd></div>
-                <div class="panel"><dt class="measure-label" data-text="steering">Steering</dt><dd id="steering">—</dd></div>
-                <div class="panel"><dt class="measure-label" data-text="throttle">Throttle</dt><dd id="throttle">—</dd></div>
-                <div class="panel"><dt class="measure-label" data-text="brake">Brake</dt><dd id="brake">—</dd></div>
-                <div class="panel"><dt class="measure-label" data-text="left">Left indicator</dt><dd id="left">—</dd></div>
-                <div class="panel"><dt class="measure-label" data-text="right">Right indicator</dt><dd id="right">—</dd></div>
-                <div class="panel"><dt class="measure-label" data-text="connection">Connection</dt><dd id="transport" class="compact">—</dd></div>
-            </dl>
+            <div class="monitor-grid">
+                <section class="panel">
+                    <div class="panel-heading"><h2 data-text="vehicle">Vehicle</h2></div>
+                    <dl class="monitor-values measure digits">
+                        <div><dt class="measure-label" data-text="speed">Speed</dt><dd id="speed">—</dd></div>
+                        <div><dt class="measure-label" data-text="engine">Engine speed</dt><dd id="rpm">—</dd></div>
+                        <div><dt class="measure-label" data-text="gear">Gear</dt><dd id="gear">—</dd></div>
+                        <div><dt class="measure-label" data-text="fuel">Fuel</dt><dd id="fuel">—</dd></div>
+                    </dl>
+                </section>
+                <section class="panel">
+                    <div class="panel-heading"><h2 data-text="controls">Controls</h2></div>
+                    <dl class="monitor-values measure digits">
+                        <div><dt class="measure-label" data-text="steering">Steering</dt><dd id="steering">—</dd></div>
+                        <div><dt class="measure-label" data-text="throttle">Throttle</dt><dd id="throttle">—</dd></div>
+                        <div><dt class="measure-label" data-text="brake">Brake</dt><dd id="brake">—</dd></div>
+                        <div><dt class="measure-label" data-text="left">Left indicator</dt><dd id="left">—</dd></div>
+                        <div><dt class="measure-label" data-text="right">Right indicator</dt><dd id="right">—</dd></div>
+                    </dl>
+                </section>
+                <section class="panel monitor-connection">
+                    <div class="panel-heading"><h2 data-text="connection">Connection</h2></div>
+                    <div class="monitor-connection-body">
+                        <strong id="transport">—</strong>
+                        <p id="updated"></p>
+                        <a class="raw-link" href="/api/v1/telemetry" data-text="raw">Open raw JSON</a>
+                    </div>
+                </section>
+            </div>
         </main>
-        <footer class="bottom">
-            <p id="updated"></p>
-            <a class="raw-link" href="/api/v1/telemetry" data-text="raw">Open raw JSON</a>
-        </footer>
     </div>
 </body>
 </html>

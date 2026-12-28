@@ -1,6 +1,9 @@
 .phone-shell { max-width: 470px; }
 .phone-shell .page-head, .trip-shell .page-head { padding-top: 24px; }
+.phone-shell .topbar { gap: 8px; }
+.phone-shell .page-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .phone-shell h1 { font-size: clamp(1.25rem, 5vw, 1.65rem); }
+.phone-grid { display: grid; align-items: start; gap: 12px; }
 .phone-speedboard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, .42fr); align-items: center; padding: 18px 14px; gap: 12px; }
 .phone-speed { display: grid; justify-items: center; gap: 7px; color: var(--accent); }
 .phone-speed .speed-value { font-size: clamp(4.1rem, 22vw, 6.7rem); }
@@ -10,37 +13,34 @@
 .phone-readouts > div { padding: 4px 8px; text-align: center; }
 .phone-readouts > div + div { border-left: 1px solid var(--line); }
 .phone-readouts dd { font-size: clamp(.95rem, 4vw, 1.24rem); }
-.phone-route { margin-top: 12px; }
 .phone-route .route-numbers { padding: 12px 16px; }
 
 .trip-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 14px; }
-.trip-stops { padding: 16px 18px; display: grid; gap: 17px; }
-.trip-stops > div { position: relative; padding-inline-start: 23px; }
-.trip-stops > div::before {
-    content: ''; position: absolute; inset-inline-start: 0; top: 5px;
-    width: 10px; height: 10px; border: 2px solid var(--accent); border-radius: 50%;
-}
-.trip-stops > div:first-child::after {
-    content: ''; position: absolute; inset-inline-start: 6px; top: 22px; bottom: -19px;
-    border-inline-start: 1px dashed var(--line);
-}
-.trip-stops > div:last-child::before { background: var(--accent); }
-.trip-stops dd.company { color: var(--muted); font-size: .88rem; font-weight: 400; }
+.trip-secondary { display: grid; gap: 14px; }
+.trip-origin, .trip-target { padding: 16px 18px; }
+.trip-target .measure-label { margin: 0 0 5px; }
+.trip-target .destination { color: var(--accent); }
+.trip-grid .company { color: var(--muted); font-size: .88rem; font-weight: 400; margin: 4px 0 0; }
 .trip-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .trip-details > div { padding: 14px 18px; border-top: 1px solid var(--line); }
-.trip-navigation .trip-details > div:first-child,
-.trip-navigation .trip-details > div:nth-child(2) { border-top: 0; }
+.trip-vehicle .trip-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.trip-vehicle .trip-details > div { border-top: 0; }
+.route-deadline { background: #10131655; }
 .trip-details dd { font-size: clamp(1rem, 2.5vw, 1.35rem); }
 .trip-details dd[data-late="true"] { color: #ffaba2; }
 .trip-empty { color: var(--muted); padding: 20px 18px; margin: 0; }
 
-.art-phone { grid-template-columns: 63px minmax(0, 130px); gap: 16px; }
-.art-phone > b { text-align: center; font-size: 2.4rem; color: var(--accent); }
-.art-trip { grid-template-columns: 1fr 1fr; gap: 18px; }
-.art-stops { display: grid; gap: 13px; padding-left: 15px; border-left: 1px dashed var(--accent); }
-.art-stops span { display: block; height: 10px; border-radius: 3px; background: #52616b; }
-.art-stops span:last-child { background: var(--accent); width: 78%; }
-
 @media (max-width: 670px) {
     .trip-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (orientation: landscape) and (min-width: 520px) and (max-height: 540px) {
+    .phone-shell { max-width: 900px; padding-bottom: 12px; }
+    .phone-shell .topbar { min-height: 44px; padding-block: 0; }
+    .phone-shell .page-head { padding: 10px 0; }
+    .phone-shell h1 { font-size: 1.2rem; }
+    .phone-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+    .phone-speedboard { padding-block: 10px; }
+    .phone-speed .speed-value { font-size: clamp(3.2rem, 18vh, 5rem); }
+    .phone-readouts { padding-block: 5px; }
 }
