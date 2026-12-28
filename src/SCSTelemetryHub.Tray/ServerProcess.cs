@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -136,13 +137,10 @@ internal sealed class ServerProcess : IDisposable
         process.Dispose();
     }
 
-    private static bool PortIsOccupied(IPAddress address)
-    {
-        var listener = new TcpListener(address, Port) { ExclusiveAddressUse = true };
-        try { listener.Start(); return false; }
-        catch (SocketException) { return true; }
-        finally { listener.Stop(); }
-    }
+    private static bool PortIsOccupied(IPAddress address) =>
+        IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(endpoint =>
+            endpoint.Port == Port && endpoint.AddressFamily == AddressFamily.InterNetwork &&
+            (address.Equals(IPAddress.Any) || endpoint.Address.Equals(IPAddress.Any) || endpoint.Address.Equals(address)));
 
     private void CaptureOutput(object sender, DataReceivedEventArgs args)
     {
