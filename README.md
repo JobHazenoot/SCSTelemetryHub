@@ -116,6 +116,11 @@ The installer is written to `out/setup`. The uninstaller removes the app and
 plugins originally installed by setup whose files still match. Game files and
 tray settings are preserved.
 
+Pushing a stable version tag such as `v0.1.5` runs the **Windows setup** workflow.
+GitHub Actions uses the tag as the installer version and attaches the Windows
+x64 installer to the corresponding GitHub release. Running the workflow
+manually builds a downloadable Actions artifact for testing.
+
 ## Live telemetry on Windows
 
 ### From the system tray
