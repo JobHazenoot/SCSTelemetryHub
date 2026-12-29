@@ -59,7 +59,10 @@ internal sealed class DemoTelemetryService(TelemetrySnapshotStore store) : Backg
                         ["truck.cruise_control"] = phase is >= 15 and < 25 ? 75 / 3.6 : 0,
                         ["truck.fuel.range"] = 780 - phase * .3,
                         ["truck.light.beam.low"] = true,
+                        ["truck.light.beam.high"] = phase is >= 9 and < 14,
                         ["truck.brake.parking"] = speed == 0,
+                        ["truck.hazard.warning"] = false,
+                        ["truck.brake.air.pressure.warning"] = false,
                         ["game.time"] = 892 + (int)(phase / 3),
                         ["rest.stop"] = 260,
                         ["job.cargo.damage"] = 0

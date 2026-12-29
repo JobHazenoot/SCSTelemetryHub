@@ -23,9 +23,17 @@ function duration(seconds) {
         : `${integer.format(minutes)} ${labels.minutes}`;
 }
 
-function chip(name, value) {
-    fields[name].dataset.known = String(typeof value === 'boolean');
-    fields[name].dataset.on = String(value === true);
+function renderSignal(name, value, label = labels[name]) {
+    const indicator = fields[name];
+    const known = typeof value === 'boolean';
+    indicator.dataset.known = String(known);
+    indicator.dataset.on = String(value === true);
+    const status = labels[known ? (value ? 'on' : 'off') : 'unknown'];
+    const description = `${label} · ${status}`;
+    if (indicator.title !== description) {
+        indicator.title = description;
+        indicator.setAttribute('aria-label', description);
+    }
 }
 
 function render(snapshot, transport) {
@@ -52,6 +60,7 @@ function render(snapshot, transport) {
     fields.speed.dataset.over = String(speed > speedLimit + 1);
     const maximumSpeed = ats ? 90 : 140;
     fields.gauge.style.setProperty('--angle', `${260 * Math.min(1, (speed || 0) / maximumSpeed)}deg`);
+    fields.gauge.dataset.available = String(Number.isFinite(speed));
 
     const gear = channels['truck.displayed.gear'] ?? vehicle?.gear;
     write(fields.gear, gear === 0 ? 'N' : gear < 0 ? 'R' + integer.format(-gear) : formatted(gear, ''));
@@ -65,7 +74,9 @@ function render(snapshot, transport) {
     const routeMeters = channels['truck.navigation.distance'];
     const routeSeconds = channels['truck.navigation.time'];
     const routed = routeMeters > 0 || routeSeconds > 0;
-    const destination = (configs.job?.['destination.city'] || configs.car_job?.['destination.city']) ?? '';
+    const bus = configs.bus_job;
+    const destination = configs.job?.['destination.city'] || configs.car_job?.['destination.city'] ||
+        bus?.['destination_stop.name']?.[bus['bus.stages.current']];
     fields['destination-label'].hidden = !destination;
     write(fields.destination, destination || (routed ? labels.activeRoute : labels.noRoute));
     write(fields.distance, routed ? formatted(routeMeters / 1000 * factor, distanceUnit, oneDigit) : dash);
@@ -73,15 +84,20 @@ function render(snapshot, transport) {
     const gameMinutes = channels['game.time'];
     write(fields.clock, Number.isFinite(gameMinutes)
         ? clockTime.format(new Date((gameMinutes % 1440) * 60_000)) : dash);
+    const rest = channels['rest.stop'];
+    write(fields.rest, Number.isFinite(rest) ? duration(Math.max(0, rest) * 60) : dash);
 
     write(fields.fuel, Number.isFinite(vehicle?.fuelPercent) ? integer.format(vehicle.fuelPercent) + '%' : dash);
     fields['fuel-meter'].value = vehicle?.fuelPercent ?? 0;
     write(fields.range, formatted(channels['truck.fuel.range'] * factor, distanceUnit));
     const cruise = channels['truck.cruise_control'];
-    chip('cruise', Number.isFinite(cruise) ? cruise > 0 : null);
-    write(fields.cruise, cruise > 0 ? labels.cruise + ' ' + formatted(cruise * 3.6 * factor, speedUnit) : labels.cruise);
-    chip('lights', channels['truck.light.beam.low']);
-    chip('parking', channels['truck.brake.parking']);
+    renderSignal('cruise', Number.isFinite(cruise) ? cruise > 0 : null,
+        cruise > 0 ? labels.cruise + ' ' + formatted(cruise * 3.6 * factor, speedUnit) : labels.cruise);
+    renderSignal('lights', channels['truck.light.beam.low']);
+    renderSignal('highBeam', channels['truck.light.beam.high']);
+    renderSignal('parking', channels['truck.brake.parking']);
+    renderSignal('hazard', channels['truck.hazard.warning']);
+    renderSignal('airWarning', channels['truck.brake.air.pressure.warning']);
     const timestamp = snapshot?.connected ? Date.parse(snapshot.timestamp) : NaN;
     write(fields.updated, Number.isFinite(timestamp) ? labels.updated + ' ' + time.format(timestamp) : '');
 }

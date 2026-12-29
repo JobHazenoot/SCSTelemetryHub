@@ -18,6 +18,9 @@
 .trip-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 14px; }
 .trip-secondary { display: grid; gap: 14px; }
 .trip-origin, .trip-target { padding: 16px 18px; }
+.job-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px; margin: 12px 12px 0; padding: 12px; border-radius: 6px; background: #10131685; }
+.job-summary dd { font-size: 1.15rem; }
+.job-summary #reward { color: var(--accent); }
 .trip-target .measure-label { margin: 0 0 5px; }
 .trip-target .destination { color: var(--accent); }
 .trip-grid .company { color: var(--muted); font-size: .88rem; font-weight: 400; margin: 4px 0 0; }

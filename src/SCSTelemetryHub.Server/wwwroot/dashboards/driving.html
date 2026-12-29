@@ -23,16 +23,21 @@
             </div>
             <div class="drive-grid">
                 <div class="column">
-                    <section class="panel">
+                    <section class="panel instrument-panel">
                         <div class="panel-heading">
                             <h2 data-text="speed">Speed</h2>
                             <span id="profile" class="game-profile"></span>
                         </div>
                         <div class="speed-layout">
                             <div class="gauge" id="gauge">
+                                <span class="gauge-marker" aria-hidden="true"></span>
                                 <div class="gauge-face">
                                     <strong class="speed-value digits" id="speed">—</strong>
                                     <span class="speed-unit" id="speed-unit">km/h</span>
+                                    <dl class="measure gauge-gear">
+                                        <dt class="sr-only" data-text="gear">Gear</dt>
+                                        <dd class="digits" id="gear">—</dd>
+                                    </dl>
                                     <div class="indicators">
                                         <span class="indicator" role="img" id="left" data-label="left" aria-label="Left indicator">◀</span>
                                         <span class="indicator" role="img" id="right" data-label="right" aria-label="Right indicator">▶</span>
@@ -44,24 +49,20 @@
                                     <div class="sign"><b class="digits" id="limit">—</b><span id="limit-unit">km/h</span></div>
                                     <span class="measure-label" data-text="limit">Speed limit</span>
                                 </div>
-                                <dl class="measure">
-                                    <dt class="measure-label" data-text="gear">Gear</dt>
-                                    <dd class="digits" id="gear">—</dd>
-                                </dl>
                             </div>
                         </div>
                         <div class="drive-details">
                             <div><label class="measure-label" for="rpm-meter" data-text="engine">Engine speed</label><strong class="digits" id="rpm">—</strong></div>
                             <progress class="meter" id="rpm-meter" max="2500" value="0"></progress>
                         </div>
-                    </section>
-                    <section class="panel">
-                        <div class="panel-heading"><h2 data-text="vehicle">Vehicle</h2></div>
-                        <div class="signals">
-                            <span class="chip" id="cruise">Cruise</span>
-                            <span class="chip" id="lights" data-text="lights">Low beam</span>
-                            <span class="chip" id="parking" data-text="parking">Parking brake</span>
-                        </div>
+                        <ul class="signals" data-label="vehicle" aria-label="Vehicle">
+                            <li><span class="signal-icon signal-low-beam" id="lights" role="img" aria-label="Low beam"></span></li>
+                            <li><span class="signal-icon signal-high-beam" id="highBeam" role="img" aria-label="High beam"></span></li>
+                            <li><span class="signal-icon signal-cruise" id="cruise" role="img" aria-label="Cruise control"></span></li>
+                            <li><span class="signal-icon signal-parking" id="parking" role="img" aria-label="Parking brake"></span></li>
+                            <li><span class="signal-icon signal-hazard" id="hazard" role="img" aria-label="Hazard lights"></span></li>
+                            <li><span class="signal-icon signal-air" id="airWarning" role="img" aria-label="Low brake air"></span></li>
+                        </ul>
                     </section>
                 </div>
                 <div class="column">
@@ -70,7 +71,6 @@
                         <div class="route-body">
                             <p class="measure-label" id="destination-label" data-text="jobDestination" hidden>Job destination</p>
                             <p class="destination" id="destination">—</p>
-                            <div class="route-line" aria-hidden="true"></div>
                             <div class="route-numbers">
                                 <dl class="measure">
                                     <dt class="measure-label" data-text="distance">Distance left</dt>
@@ -80,9 +80,15 @@
                                     <dt class="measure-label" data-text="travelTime">Time left</dt>
                                     <dd class="digits" id="duration">—</dd>
                                 </dl>
-                                <dl class="measure wide">
+                            </div>
+                            <div class="route-context">
+                                <dl class="measure">
                                     <dt class="measure-label" data-text="gameTime">Game time</dt>
                                     <dd class="digits compact" id="clock">—</dd>
+                                </dl>
+                                <dl class="measure">
+                                    <dt class="measure-label" data-text="rest">Next rest</dt>
+                                    <dd class="digits compact" id="rest">—</dd>
                                 </dl>
                             </div>
                         </div>
@@ -92,7 +98,7 @@
                         <div class="fuel-details">
                             <label class="sr-only" for="fuel-meter" data-text="fuel">Fuel</label>
                             <strong class="digits" id="fuel">—</strong>
-                            <progress class="meter" id="fuel-meter" max="100" value="0"></progress>
+                            <progress class="meter segmented-meter" id="fuel-meter" max="100" value="0"></progress>
                             <div>
                                 <span class="measure-label" data-text="range">Range</span>
                                 <strong class="digits" id="range">—</strong>
