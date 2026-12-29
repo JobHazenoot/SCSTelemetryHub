@@ -1,6 +1,14 @@
-import { renderConnection, setupLanguage, subscribe, write } from './dashboard-ui.js';
+import { displayUnits, renderConnection, setupLanguage, subscribe, write } from './dashboard-ui.js';
 
 export const missing = '—';
+
+export function activeJob(configs) {
+    for (const [type, key] of [['freight', 'job'], ['car', 'car_job'], ['coach', 'bus_job']]) {
+        const job = configs[key];
+        if (job && Object.keys(job).length > 0) return { type, job };
+    }
+    return null;
+}
 
 export async function connectExample(render) {
     const fields = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
@@ -16,12 +24,11 @@ export async function connectExample(render) {
     function show(snapshot, transport) {
         const game = snapshot?.connected ? snapshot.game : 0;
         const ats = game === 2;
-        const distanceFactor = ats ? 0.6213711922 : 1;
+        const units = displayUnits(snapshot);
+        const { distanceFactor, speedUnit, distanceUnit } = units;
         const vehicle = snapshot?.connected ? snapshot.vehicle : null;
         const channels = vehicle ? snapshot.sdk?.channels ?? {} : {};
         const configs = vehicle ? snapshot.sdk?.configurations ?? {} : {};
-        const speedUnit = ats ? 'mph' : 'km/h';
-        const distanceUnit = ats ? 'mi' : 'km';
         document.documentElement.dataset.game = ats ? 'ats' : 'ets2';
         renderConnection(fields.status, snapshot, transport, labels);
 
@@ -42,7 +49,8 @@ export async function connectExample(render) {
         const routeSeconds = channels['truck.navigation.time'];
 
         render({
-            fields, labels, ats, vehicle, channels, configs, speedUnit, number, withUnit, distance, duration,
+            fields, labels, language, ats, vehicle, channels, configs, units, speedUnit, number, withUnit, distance, duration,
+            game, gameVersion: snapshot?.connected ? snapshot.gameVersion : null,
             simulated: snapshot?.simulated === true,
             money: value => number(value, currencies[ats ? 'USD' : 'EUR']),
             gameTime, routeMeters, routeSeconds, routeActive: routeMeters > 0 || routeSeconds > 0,

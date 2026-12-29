@@ -9,6 +9,8 @@ namespace SCSTelemetryHub.Server;
 [SupportedOSPlatform("windows")]
 internal sealed class LiveTelemetryService(TelemetrySnapshotStore store) : BackgroundService
 {
+    private readonly GameSessionInfo _gameSession = new();
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
@@ -18,7 +20,8 @@ internal sealed class LiveTelemetryService(TelemetrySnapshotStore store) : Backg
             long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1_000;
             var ets2 = Read(TelemetryProtocol.Ets2MappingName, GameId.EuroTruckSimulator2, now);
             var ats = Read(TelemetryProtocol.AtsMappingName, GameId.AmericanTruckSimulator, now);
-            store.Publish(SelectGame(ets2, ats) ?? TelemetrySnapshot.Disconnected);
+            var snapshot = SelectGame(ets2, ats);
+            store.Publish(snapshot is null ? TelemetrySnapshot.Disconnected : _gameSession.Enrich(snapshot));
         }
         while (await timer.WaitForNextTickAsync());
     }

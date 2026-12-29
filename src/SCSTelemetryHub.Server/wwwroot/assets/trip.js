@@ -1,15 +1,7 @@
-import { connectExample, missing } from './example-dashboard.js';
-
-function activeJob(configs) {
-    for (const [type, key] of [['freight', 'job'], ['car', 'car_job'], ['coach', 'bus_job']]) {
-        const job = configs[key];
-        if (job && Object.keys(job).length > 0) return { type, job };
-    }
-    return null;
-}
+import { activeJob, connectExample, missing } from './example-dashboard.js';
 
 await connectExample(({
-    fields, labels, simulated, money, ats, vehicle, channels, configs, number, withUnit, distance, duration, gameTime,
+    fields, labels, simulated, money, ats, vehicle, channels, configs, units, number, withUnit, distance, duration, gameTime,
     routeActive, routeMeters, routeSeconds, set
 }) => {
     const trip = activeJob(configs);
@@ -53,7 +45,7 @@ await connectExample(({
     fields['damage-detail'].hidden = type !== 'freight';
     set('cargo', simulated && job['cargo.id'] === 'steel_coils' ? labels.demoCargo : job.cargo || missing);
     const mass = job['cargo.mass'];
-    set('mass', Number.isFinite(mass) ? withUnit(ats ? mass * 2.20462262 : mass, ats ? 'lb' : 'kg') : missing);
+    set('mass', Number.isFinite(mass) ? withUnit(units.pounds ? mass * 2.20462262 : mass, units.pounds ? 'lb' : 'kg') : missing);
     const damage = channels['job.cargo.damage'];
     set('damage', Number.isFinite(damage) ? number(damage * 100) + '%' : missing);
     set('reward', money(job.income));

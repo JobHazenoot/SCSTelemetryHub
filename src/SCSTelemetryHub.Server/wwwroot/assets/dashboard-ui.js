@@ -1,5 +1,21 @@
 const translations = {
     en: {
+        overview: 'Telemetry overview', overviewTitle: 'SCS Telemetry Hub · Telemetry overview',
+        overviewText: 'Driving, route, job and vehicle data in one view for a second monitor.',
+        openOverview: 'Open telemetry overview',
+        gameVersion: 'Game version', systemTime: 'System time', plate: 'License plate', gears: 'Gears (forward / reverse)',
+        tanks: 'Tanks and consumption', systems: 'Vehicle systems', wear: 'Vehicle wear',
+        condition: 'Wear and damage', firstTrailerWear: 'First trailer wear',
+        averageWear: 'Average wear', damageHeading: 'Damage',
+        signals: 'Signals and warnings', odometer: 'Odometer', clutch: 'Clutch',
+        adblue: 'AdBlue', consumption: 'Average fuel use', fuelAmount: 'Fuel remaining',
+        axles: 'Wheels and axles', wheelContact: 'Wheels on the ground', liftAxle: 'Vehicle lift axle', trailerAxle: 'Trailer lift axle',
+        airPressure: 'Brake air pressure', oilPressure: 'Oil pressure', coolantTemp: 'Coolant temperature',
+        oilTemp: 'Oil temperature', brakeTemp: 'Brake temperature', battery: 'Battery voltage',
+        backlight: 'Dashboard lighting', enginePart: 'Engine', transmission: 'Transmission',
+        cabin: 'Cabin', chassis: 'Chassis', wheels: 'Wheels', bodywork: 'Bodywork', electric: 'Electrical power',
+        fuelWarning: 'Low fuel', adblueWarning: 'Low AdBlue', oilWarning: 'Oil pressure warning',
+        temperatureWarning: 'Coolant warning', batteryWarning: 'Battery warning',
         dashboards: 'Dashboards', choose: 'Choose a dashboard', chooserTitle: 'SCS Telemetry Hub · Dashboards',
         chooseHelp: 'Open a different dashboard on each screen. They all show the same telemetry session.',
         driving: 'Driving dashboard', drivingText: 'Speed, gear and vehicle status alongside your route and fuel.',
@@ -38,6 +54,22 @@ const translations = {
         sessionHint: 'Start ETS2 or ATS, or use demo mode in the tray app.'
     },
     nl: {
+        overview: 'Telemetrieoverzicht', overviewTitle: 'SCS Telemetry Hub · Telemetrieoverzicht',
+        overviewText: 'Rij-, route-, opdracht- en voertuiggegevens samen op je tweede monitor.',
+        openOverview: 'Telemetrieoverzicht openen',
+        gameVersion: 'Spelversie', systemTime: 'Systeemtijd', plate: 'Kenteken', gears: 'Versnellingen (vooruit / achteruit)',
+        tanks: 'Tanks en verbruik', systems: 'Voertuigsystemen', wear: 'Voertuigslijtage',
+        condition: 'Slijtage en schade', firstTrailerWear: 'Slijtage eerste trailer',
+        averageWear: 'Gemiddelde slijtage', damageHeading: 'Schade',
+        signals: 'Signalen en waarschuwingen', odometer: 'Kilometerstand', clutch: 'Koppeling',
+        adblue: 'AdBlue', consumption: 'Gemiddeld verbruik', fuelAmount: 'Brandstof over',
+        axles: 'Wielen en assen', wheelContact: 'Wielen aan de grond', liftAxle: 'Liftas voertuig', trailerAxle: 'Liftas trailer',
+        airPressure: 'Remluchtdruk', oilPressure: 'Oliedruk', coolantTemp: 'Koelvloeistoftemperatuur',
+        oilTemp: 'Olietemperatuur', brakeTemp: 'Remtemperatuur', battery: 'Accuspanning',
+        backlight: 'Dashboardverlichting', enginePart: 'Motor', transmission: 'Transmissie',
+        cabin: 'Cabine', chassis: 'Chassis', wheels: 'Wielen', bodywork: 'Opbouw', electric: 'Contact',
+        fuelWarning: 'Weinig brandstof', adblueWarning: 'Weinig AdBlue', oilWarning: 'Oliedrukwaarschuwing',
+        temperatureWarning: 'Koelvloeistofwaarschuwing', batteryWarning: 'Accuwaarschuwing',
         dashboards: 'Dashboards', choose: 'Kies een dashboard', chooserTitle: 'SCS Telemetry Hub · Dashboards',
         chooseHelp: 'Open op elk scherm een ander dashboard. Ze tonen allemaal dezelfde telemetriesessie.',
         driving: 'Rijdashboard', drivingText: 'Snelheid, versnelling en voertuigstatus naast je route en brandstof.',
@@ -95,6 +127,20 @@ export async function setupLanguage() {
         element.setAttribute('aria-label', labels[element.dataset.label]);
     }
     return { labels, language };
+}
+
+export function displayUnits(snapshot) {
+    const ats = snapshot?.connected === true && snapshot.game === 2;
+    const miles = snapshot?.units?.miles ?? ats;
+    return {
+        miles,
+        gallons: snapshot?.units?.gallons ?? ats,
+        fahrenheit: snapshot?.units?.fahrenheit ?? ats,
+        pounds: snapshot?.units?.pounds ?? ats,
+        distanceFactor: miles ? .6213711922 : 1,
+        speedUnit: miles ? 'mph' : 'km/h',
+        distanceUnit: miles ? 'mi' : 'km'
+    };
 }
 
 export function write(element, value) {

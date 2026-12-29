@@ -21,6 +21,12 @@ public sealed record TelemetrySnapshot(
     public VehicleTelemetry? Vehicle { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? GameVersion { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GameUnits? Units { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public JsonElement? Sdk { get; init; }
 
     public static TelemetrySnapshot Disconnected { get; } = new(
@@ -30,6 +36,9 @@ public sealed record TelemetrySnapshot(
         Connected: false,
         Paused: false);
 }
+
+public sealed record GameUnits(
+    bool? Miles = null, bool? Gallons = null, bool? Fahrenheit = null, bool? Pounds = null);
 
 public sealed record VehicleTelemetry(
     double SpeedKph,

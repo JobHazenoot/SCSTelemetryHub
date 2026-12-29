@@ -1,4 +1,4 @@
-import { renderConnection, setupLanguage, subscribe, write } from './dashboard-ui.js';
+import { displayUnits, renderConnection, setupLanguage, subscribe, write } from './dashboard-ui.js';
 
 const { labels, language } = await setupLanguage();
 const locale = language === 'nl' ? 'nl-NL' : 'en-US';
@@ -10,9 +10,10 @@ subscribe((snapshot, transport) => {
     renderConnection(fields.status, snapshot, transport, labels);
     const vehicle = snapshot?.connected ? snapshot.vehicle : null;
     const ats = snapshot?.connected && snapshot.game === 2;
+    const { distanceFactor, speedUnit } = displayUnits(snapshot);
     document.documentElement.dataset.game = ats ? 'ats' : 'ets2';
     const values = {
-        speed: [ats ? vehicle?.speedKph * 0.6213711922 : vehicle?.speedKph, ats ? ' mph' : ' km/h'],
+        speed: [vehicle?.speedKph * distanceFactor, ' ' + speedUnit],
         rpm: [vehicle?.engineRpm, ' rpm'],
         gear: [vehicle?.gear, ''],
         fuel: [vehicle?.fuelPercent, '%'],
