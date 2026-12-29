@@ -53,6 +53,12 @@
   <data name="SetupInstalled" xml:space="preserve"><value>{0}: plugin installed.</value></data>
   <data name="SetupUpToDate" xml:space="preserve"><value>{0}: plugin is already up to date.</value></data>
   <data name="SetupSkipped" xml:space="preserve"><value>{0}: plugin skipped.</value></data>
-  <data name="StartWithWindows" xml:space="preserve"><value>Start the telemetry server when I sign in to Windows</value></data>
+  <data name="StartWithWindows" xml:space="preserve"><value>Start the tray app and server when I sign in to Windows</value></data>
   <data name="StartupPathTooLong" xml:space="preserve"><value>The application path is too long to register for Windows startup.</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>Check for updates…</value></data>
+  <data name="DownloadUpdate" xml:space="preserve"><value>Download version {0}</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>Version {0} is available on GitHub.</value></data>
+  <data name="UpdatePrompt" xml:space="preserve"><value>Version {0} is available. Open the installer download?</value></data>
+  <data name="NoUpdate" xml:space="preserve"><value>You have the latest available installer. Installed version {0}.</value></data>
+  <data name="UpdateCheckFailed" xml:space="preserve"><value>GitHub could not be checked for updates. Please try again later.</value></data>
 </root>

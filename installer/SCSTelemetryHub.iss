@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #error Specify AppVersion by running Build-Setup.ps1.
 #endif
 #ifndef PayloadDir
   #error Specify PayloadDir by running Build-Setup.ps1.
@@ -24,8 +24,8 @@ PrivilegesRequiredOverridesAllowed=dialog commandline
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0
-AppMutex=Local\SCSTelemetryHub.Tray
-CloseApplications=yes
+CloseApplications=force
+CloseApplicationsFilter=SCSTelemetryHub.Tray.exe,SCSTelemetryHub.Server.exe
 RestartApplications=no
 WizardStyle=modern
 SetupIconFile=..\assets\scs-telemetry-hub.ico
@@ -50,8 +50,10 @@ en.PluginFailure=The plugin check could not finish. Use the tray app to install 
 nl.PluginFailure=De plugincontrole kon niet worden afgerond. Gebruik de tray-app om de plugins te installeren.
 en.CleanupWarning=One or more plugins could not be removed. Close ETS2 and ATS; if needed, remove scs-telemetry-hub.dll from the game's bin\win_x64\plugins folder.
 nl.CleanupWarning=Een of meer plugins konden niet worden verwijderd. Sluit ETS2 en ATS. Verwijder zo nodig scs-telemetry-hub.dll uit de map bin\win_x64\plugins van het spel.
-en.StartupTask=Start the telemetry server when I sign in to Windows
-nl.StartupTask=Start de telemetrieserver wanneer ik me aanmeld bij Windows
+en.StartupTask=Start the tray app and telemetry server when I sign in to Windows
+nl.StartupTask=Start de tray-app en telemetrieserver wanneer ik me aanmeld bij Windows
+en.CloseBeforeUninstall=Exit SCS Telemetry Hub from the system tray before uninstalling.
+nl.CloseBeforeUninstall=Sluit SCS Telemetry Hub af vanuit het systeemvak voordat je het programma verwijdert.
 en.StartupWarning=Windows startup could not be configured. You can try again in the tray app.
 nl.StartupWarning=Automatisch opstarten kon niet worden ingesteld. Je kunt het opnieuw proberen in de tray-app.
 en.FirewallTask=Allow dashboards from other devices on my private local network
@@ -76,6 +78,13 @@ Filename: "{app}\SCSTelemetryHub.Tray.exe"; Description: "{cm:LaunchHub}"; Worki
 [Code]
 const
   FirewallRuleName = 'SCS Telemetry Hub (Private LAN)';
+
+function InitializeUninstall: Boolean;
+begin
+  Result := not CheckForMutexes('Local\SCSTelemetryHub.Tray');
+  if not Result then
+    SuppressibleMsgBox(CustomMessage('CloseBeforeUninstall'), mbError, MB_OK, IDOK);
+end;
 
 procedure ReportSetupWarning(const MessageName: String);
 begin

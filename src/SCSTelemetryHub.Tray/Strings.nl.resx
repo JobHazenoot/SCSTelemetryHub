@@ -53,6 +53,12 @@
   <data name="SetupInstalled" xml:space="preserve"><value>{0}: plugin geïnstalleerd.</value></data>
   <data name="SetupUpToDate" xml:space="preserve"><value>{0}: plugin is al bijgewerkt.</value></data>
   <data name="SetupSkipped" xml:space="preserve"><value>{0}: plugin overgeslagen.</value></data>
-  <data name="StartWithWindows" xml:space="preserve"><value>Start de telemetrieserver wanneer ik me aanmeld bij Windows</value></data>
+  <data name="StartWithWindows" xml:space="preserve"><value>Start de tray-app en server wanneer ik me aanmeld bij Windows</value></data>
   <data name="StartupPathTooLong" xml:space="preserve"><value>Het pad naar de app is te lang om automatisch opstarten in te stellen.</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>Controleren op updates…</value></data>
+  <data name="DownloadUpdate" xml:space="preserve"><value>Versie {0} downloaden</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>Versie {0} is beschikbaar op GitHub.</value></data>
+  <data name="UpdatePrompt" xml:space="preserve"><value>Versie {0} is beschikbaar. Wil je de download van de installer openen?</value></data>
+  <data name="NoUpdate" xml:space="preserve"><value>Je hebt de nieuwste beschikbare installer. Geïnstalleerde versie {0}.</value></data>
+  <data name="UpdateCheckFailed" xml:space="preserve"><value>Controleren op updates via GitHub is niet gelukt. Probeer het later opnieuw.</value></data>
 </root>

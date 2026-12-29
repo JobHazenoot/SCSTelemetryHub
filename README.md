@@ -8,6 +8,11 @@ scratch as a modern successor to legacy telemetry web servers.
 > This is an unofficial community project. It is not affiliated with,
 > endorsed by, or supported by SCS Software.
 
+## Download
+
+[Download the Windows x64 installer from GitHub Releases](https://github.com/JobHazenoot/SCSTelemetryHub/releases/latest).
+The installer includes the .NET runtime.
+
 ## Status
 
 The project is in its initial foundation phase. The repository currently
@@ -82,7 +87,7 @@ existing installation, setup uses its current install mode.
 
 Two optional setup tasks are available:
 
-- **Start the telemetry server when I sign in to Windows** enables startup
+- **Start the tray app and telemetry server when I sign in to Windows** enables startup
   for your Windows account. The tray app starts in the background and starts
   the server in live mode. You can change this setting in the tray app.
 - **Allow dashboards from other devices on my private local network** is
@@ -91,6 +96,14 @@ Two optional setup tasks are available:
   TCP port 5180, limited to the local subnet and the Private network profile.
   Leave it unchecked for dashboards on this PC only. To change it later,
   run setup again. The uninstaller removes the setup's firewall rule.
+
+When updating, setup can close the installed tray app and server to replace
+their files. On the final page, select **Open SCS Telemetry Hub** to reopen
+the tray app.
+
+The tray app checks GitHub Releases when it starts. Use **Check for updates…**
+in its tray menu to check manually. When a newer installer is available,
+the menu offers its download link.
 
 To build the unsigned installer, first extract the SCS SDK as described above
 and install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run:

@@ -61,8 +61,13 @@ internal sealed class DemoTelemetryService(TelemetrySnapshotStore store) : Backg
                         ["truck.light.beam.low"] = true,
                         ["truck.light.beam.high"] = phase is >= 9 and < 14,
                         ["truck.brake.parking"] = speed == 0,
+                        ["truck.brake.motor"] = phase is >= 25 and < 30,
+                        ["truck.brake.retarder"] = phase is >= 30 and < 37 ? 2 : 0,
                         ["truck.hazard.warning"] = false,
+                        ["truck.light.beacon"] = phase is >= 3 and < 9,
+                        ["truck.differential_lock"] = phase is >= 0 and < 3,
                         ["truck.brake.air.pressure.warning"] = false,
+                        ["truck.wipers"] = phase is >= 36 and < 44,
                         ["game.time"] = 892 + (int)(phase / 3),
                         ["rest.stop"] = 260,
                         ["job.cargo.damage"] = 0

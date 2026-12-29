@@ -10,6 +10,38 @@ const clockTime = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-
 const kmToMiles = 0.6213711922;
 const dash = '—';
 
+const viewButton = fields['view-mode'];
+const dashboard = document.documentElement;
+const canUseFullScreen = document.fullscreenEnabled && typeof dashboard.requestFullscreen === 'function';
+
+function setExpanded(expanded) {
+    document.body.classList.toggle('driving-expanded', expanded);
+    write(viewButton, expanded ? labels.compactView : labels[canUseFullScreen ? 'fullScreen' : 'expandView']);
+}
+
+viewButton.addEventListener('click', async () => {
+    if (document.fullscreenElement === dashboard) {
+        await document.exitFullscreen();
+        return;
+    }
+
+    const expanded = !document.body.classList.contains('driving-expanded');
+    setExpanded(expanded);
+    if (expanded && canUseFullScreen) {
+        try {
+            await dashboard.requestFullscreen();
+        } catch {
+            // Keep the expanded layout when the browser denies native full screen.
+        }
+    }
+});
+document.addEventListener('fullscreenchange', () => setExpanded(document.fullscreenElement === dashboard));
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !document.fullscreenElement) setExpanded(false);
+});
+setExpanded(false);
+viewButton.hidden = false;
+
 function formatted(value, unit, formatter = integer) {
     return Number.isFinite(value) ? formatter.format(value) + (unit ? ' ' + unit : '') : dash;
 }
@@ -58,18 +90,19 @@ function render(snapshot, transport) {
     write(fields.limit, formatted(speedLimit, ''));
     write(fields['limit-unit'], speedUnit);
     fields.speed.dataset.over = String(speed > speedLimit + 1);
-    const maximumSpeed = ats ? 90 : 140;
-    fields.gauge.style.setProperty('--angle', `${260 * Math.min(1, (speed || 0) / maximumSpeed)}deg`);
-    fields.gauge.dataset.available = String(Number.isFinite(speed));
 
     const gear = channels['truck.displayed.gear'] ?? vehicle?.gear;
     write(fields.gear, gear === 0 ? 'N' : gear < 0 ? 'R' + integer.format(-gear) : formatted(gear, ''));
     fields.left.dataset.on = String(vehicle?.leftIndicator === true);
     fields.right.dataset.on = String(vehicle?.rightIndicator === true);
-    write(fields.rpm, formatted(vehicle?.engineRpm, 'rpm'));
+    const rpm = vehicle?.engineRpm;
     const rpmLimit = configs.truck?.['rpm.limit'];
-    fields['rpm-meter'].max = rpmLimit > 0 ? rpmLimit : 2500;
-    fields['rpm-meter'].value = vehicle?.engineRpm ?? 0;
+    const maximumRpm = Number.isFinite(rpmLimit) && rpmLimit > 0 ? rpmLimit : 2500;
+    const rpmRatio = Number.isFinite(rpm) ? Math.min(1, Math.max(0, rpm / maximumRpm)) : 0;
+    fields.gauge.style.setProperty('--angle', `${260 * rpmRatio}deg`);
+    fields.gauge.dataset.available = String(Number.isFinite(rpm));
+    write(fields.rpm, formatted(rpm, 'rpm'));
+    write(fields['rpm-limit'], integer.format(maximumRpm));
 
     const routeMeters = channels['truck.navigation.distance'];
     const routeSeconds = channels['truck.navigation.time'];
@@ -87,8 +120,11 @@ function render(snapshot, transport) {
     const rest = channels['rest.stop'];
     write(fields.rest, Number.isFinite(rest) ? duration(Math.max(0, rest) * 60) : dash);
 
-    write(fields.fuel, Number.isFinite(vehicle?.fuelPercent) ? integer.format(vehicle.fuelPercent) + '%' : dash);
-    fields['fuel-meter'].value = vehicle?.fuelPercent ?? 0;
+    const fuel = vehicle?.fuelPercent;
+    const fuelPercent = Number.isFinite(fuel) ? integer.format(fuel) + '%' : dash;
+    write(fields.fuel, fuelPercent);
+    fields['fuel-meter'].value = Number.isFinite(fuel) ? fuel : 0;
+    fields['fuel-meter'].setAttribute('aria-valuetext', fuelPercent === dash ? labels.unknown : fuelPercent);
     write(fields.range, formatted(channels['truck.fuel.range'] * factor, distanceUnit));
     const cruise = channels['truck.cruise_control'];
     renderSignal('cruise', Number.isFinite(cruise) ? cruise > 0 : null,
@@ -96,8 +132,15 @@ function render(snapshot, transport) {
     renderSignal('lights', channels['truck.light.beam.low']);
     renderSignal('highBeam', channels['truck.light.beam.high']);
     renderSignal('parking', channels['truck.brake.parking']);
+    renderSignal('engineBrake', channels['truck.brake.motor']);
+    const retarder = channels['truck.brake.retarder'];
+    renderSignal('retarder', Number.isFinite(retarder) ? retarder > 0 : null,
+        retarder > 0 ? `${labels.retarder} ${integer.format(retarder)}` : labels.retarder);
     renderSignal('hazard', channels['truck.hazard.warning']);
+    renderSignal('beacon', channels['truck.light.beacon']);
+    renderSignal('differentialLock', channels['truck.differential_lock']);
     renderSignal('airWarning', channels['truck.brake.air.pressure.warning']);
+    renderSignal('wipers', channels['truck.wipers']);
     const timestamp = snapshot?.connected ? Date.parse(snapshot.timestamp) : NaN;
     write(fields.updated, Number.isFinite(timestamp) ? labels.updated + ' ' + time.format(timestamp) : '');
 }

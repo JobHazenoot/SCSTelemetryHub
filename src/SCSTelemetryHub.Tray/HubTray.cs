@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Net.Http;
+using System.Text.Json;
 
 using static SCSTelemetryHub.Tray.UiLanguage;
 
@@ -10,7 +12,7 @@ internal sealed class HubTray : ApplicationContext
     private readonly ServerProcess _server = new();
     private readonly Dictionary<int, string> _overrides = GameSupport.LoadOverrides();
     private readonly Dictionary<int, GameRow> _games = new();
-    private readonly Form _window = new()
+    private readonly TrayWindow _window = new()
     {
         Text = "SCS Telemetry Hub",
         StartPosition = FormStartPosition.CenterScreen,
@@ -29,10 +31,14 @@ internal sealed class HubTray : ApplicationContext
     private readonly Button _stop = new() { AutoSize = true, Text = T("StopServer"), Enabled = false };
     private readonly ToolStripMenuItem _menuStart = new(T("StartServer"));
     private readonly ToolStripMenuItem _menuStop = new(T("StopServer")) { Enabled = false };
+    private readonly ToolStripMenuItem _checkUpdates = new(T("CheckUpdates"));
+    private readonly ToolStripMenuItem _downloadUpdate = new() { Visible = false };
+    private AvailableUpdate? _update;
     private ServerSnapshot? _snapshot;
     private bool _refreshing;
     private bool _busy;
     private bool _exiting;
+    private Task? _serverStop;
 
     public HubTray(bool startWithWindows)
     {
@@ -46,6 +52,9 @@ internal sealed class HubTray : ApplicationContext
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.AddRange([_menuStart, _menuStop]);
         _menu.Items.Add(CreateLanguageMenu());
+        _menu.Items.AddRange([_checkUpdates, _downloadUpdate]);
+        _checkUpdates.Click += async (_, _) => await CheckUpdatesAsync(interactive: true);
+        _downloadUpdate.Click += (_, _) => OpenUpdate();
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(T("Exit"), null, async (_, _) => await QuitAsync());
         _menuStart.Click += (_, _) => StartServer();
@@ -58,10 +67,14 @@ internal sealed class HubTray : ApplicationContext
             Visible = true
         };
         _icon.DoubleClick += (_, _) => ShowWindow();
+        _icon.BalloonTipClicked += (_, _) => OpenUpdate();
+        _window.SessionEnding += async () => await QuitAsync(unattended: true);
+        _ = _window.Handle; // Restart Manager also needs a window when the tray starts hidden.
         _timer.Tick += async (_, _) => await RefreshAsync();
         DetectGames();
         _window.Shown += async (_, _) => await RefreshAsync();
         _timer.Start();
+        Application.Idle += CheckUpdatesAtStartup;
         ShowAction(() => _startup.Checked = WindowsStartup.IsEnabled());
         if (startWithWindows)
             Application.Idle += StartAtSignIn;
@@ -73,6 +86,56 @@ internal sealed class HubTray : ApplicationContext
     {
         Application.Idle -= StartAtSignIn;
         StartServer();
+    }
+
+    private async void CheckUpdatesAtStartup(object? sender, EventArgs e)
+    {
+        Application.Idle -= CheckUpdatesAtStartup;
+        await CheckUpdatesAsync(interactive: false);
+    }
+
+    private async Task CheckUpdatesAsync(bool interactive)
+    {
+        if (!_checkUpdates.Enabled || _exiting) return;
+        _checkUpdates.Enabled = false;
+        try
+        {
+            var installed = ReleaseUpdates.InstalledVersion;
+            _update = await ReleaseUpdates.CheckAsync(installed);
+            if (_exiting) return;
+
+            _downloadUpdate.Visible = _update is not null;
+            if (_update is { } update)
+            {
+                _downloadUpdate.Text = T("DownloadUpdate", update.Version);
+                if (!interactive)
+                    _icon.ShowBalloonTip(5000, "SCS Telemetry Hub", T("UpdateAvailable", update.Version), ToolTipIcon.Info);
+                else
+                {
+                    if (!_window.Visible) ShowWindow();
+                    if (MessageBox.Show(_window, T("UpdatePrompt", update.Version), "SCS Telemetry Hub",
+                            MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                        OpenUpdate();
+                }
+            }
+            else if (interactive)
+                ShowMessage(T("NoUpdate", installed.ToString(3)));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            if (interactive && !_exiting) ShowMessage(T("UpdateCheckFailed"));
+        }
+        finally
+        {
+            if (!_exiting) _checkUpdates.Enabled = true;
+        }
+    }
+
+    private void OpenUpdate()
+    {
+        if (_update is { } update)
+            ShowAction(() => Process.Start(new ProcessStartInfo(update.Download.AbsoluteUri)
+                { UseShellExecute = true })?.Dispose());
     }
 
     private ToolStripMenuItem CreateLanguageMenu()
@@ -239,13 +302,14 @@ internal sealed class HubTray : ApplicationContext
         if (_busy || _exiting) return;
         _busy = true;
         RenderStatus();
-        try { await _server.StopAsync(); }
+        try { await (_serverStop = _server.StopAsync()); }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or Win32Exception)
         {
             ShowMessage(ex.Message);
         }
         finally
         {
+            _serverStop = null;
             _busy = false;
         }
         await RefreshAsync();
@@ -347,15 +411,15 @@ internal sealed class HubTray : ApplicationContext
         MessageBox.Show(_window, text, "SCS Telemetry Hub", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
-    private async Task QuitAsync()
+    private async Task QuitAsync(bool unattended = false)
     {
-        if (_busy || _exiting) return;
+        if (_exiting) return;
         _exiting = true;
         _timer.Stop();
-        try { await _server.StopAsync(); }
+        try { await (_serverStop ?? _server.StopAsync()); }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or Win32Exception)
         {
-            ShowMessage(ex.Message);
+            if (!unattended) ShowMessage(ex.Message);
         }
         finally { ExitThread(); }
     }
@@ -365,6 +429,7 @@ internal sealed class HubTray : ApplicationContext
         if (disposing)
         {
             Application.Idle -= StartAtSignIn;
+            Application.Idle -= CheckUpdatesAtStartup;
             _timer.Dispose();
             _icon.Dispose();
             _menu.Dispose();
@@ -373,6 +438,23 @@ internal sealed class HubTray : ApplicationContext
             _server.Dispose();
         }
         base.Dispose(disposing);
+    }
+
+    private sealed class TrayWindow : Form
+    {
+        private const int WmEndSession = 0x0016;
+        public event Action? SessionEnding;
+
+        protected override void WndProc(ref Message message)
+        {
+            if (message.Msg == WmEndSession && message.WParam != IntPtr.Zero)
+            {
+                SessionEnding?.Invoke();
+                return;
+            }
+
+            base.WndProc(ref message);
+        }
     }
 
     private sealed record GameRow(Label Status, Label Path, Button Install)
