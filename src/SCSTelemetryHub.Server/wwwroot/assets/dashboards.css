@@ -8,14 +8,9 @@
     --panel-top: #22292f;
     --line: #3a434c;
     --muted: #aab8c3;
-    --accent: #f4c16b;
-    --accent-faint: #f4c16b24;
+    --accent: #ffae00;
+    --accent-faint: #ffae0029;
     --green: #9cdea9;
-}
-
-:root[data-game="ats"] {
-    --accent: #a2d4f4;
-    --accent-faint: #a2d4f424;
 }
 
 * { box-sizing: border-box; }
@@ -85,6 +80,14 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .sign b { font-size: 1.4rem; line-height: 1; }
 .sign span { font-size: .58rem; font-weight: 700; }
 [data-game="ats"] .sign { border: 3px solid #101316; outline: 1px solid #e8eee8; border-radius: 6px; }
+.sign.limit-changed { box-shadow: 0 0 0 3px var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+    .sign.limit-changed { animation: limit-flash 1s ease-in-out 3; }
+    @keyframes limit-flash {
+        0%, 100% { box-shadow: 0 0 0 4px var(--accent), 0 0 12px 4px var(--accent-faint); }
+        50% { box-shadow: 0 0 0 0 transparent; }
+    }
+}
 .instrument-strip { display: grid; grid-template-columns: auto 17px minmax(0, 1fr) auto auto; align-items: center; gap: clamp(4px, 1vw, 8px); padding: 8px 7px; background: #11171b; border: 1px solid var(--line); border-radius: 6px; }
 .instrument-strip .indicator { font-size: 1rem; }
 .instrument-strip strong { font-size: .8rem; }

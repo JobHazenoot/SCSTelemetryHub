@@ -51,6 +51,8 @@ export async function connectExample(render) {
         render({
             fields, labels, language, ats, vehicle, channels, configs, units, speedUnit, number, withUnit, distance, duration,
             game, gameVersion: snapshot?.connected ? snapshot.gameVersion : null,
+            sessionId: snapshot?.sdk?.sessionStartedUnixMicroseconds,
+            eventSequence: snapshot?.sdk?.eventSequence, events: snapshot?.sdk?.events,
             simulated: snapshot?.simulated === true,
             money: value => number(value, currencies[ats ? 'USD' : 'EUR']),
             gameTime, routeMeters, routeSeconds, routeActive: routeMeters > 0 || routeSeconds > 0,

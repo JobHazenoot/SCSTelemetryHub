@@ -70,7 +70,7 @@ function render(snapshot, transport) {
     const speed = Number.isFinite(vehicle?.speedKph) ? Math.abs(vehicle.speedKph) * factor : NaN;
     const rawLimit = channels['truck.navigation.speed.limit'];
     renderInstruments(fields, {
-        speed, speedUnit, limit: rawLimit > 0 ? rawLimit * 3.6 * factor : NaN,
+        game, speed, speedUnit, limit: rawLimit > 0 ? rawLimit * 3.6 * factor : NaN,
         gear: channels['truck.displayed.gear'] ?? vehicle?.gear,
         rpm: vehicle?.engineRpm, rpmLimit: configs.truck?.['rpm.limit'],
         left: vehicle?.leftIndicator, right: vehicle?.rightIndicator

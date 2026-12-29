@@ -6,6 +6,18 @@ namespace SCSTelemetryHub.Server;
 
 internal sealed class DemoTelemetryService(TelemetrySnapshotStore store) : BackgroundService
 {
+    private static readonly object[] RecentEvents =
+    [
+        new { sequence = 1, id = "job.delivered", attributes = new Dictionary<string, object>
+        {
+            ["revenue"] = 6_450, ["earned.xp"] = 285, ["distance.km"] = 184.5
+        } },
+        new { sequence = 2, id = "player.tollgate.paid", attributes = new Dictionary<string, object>
+        {
+            ["pay.amount"] = 22
+        } }
+    ];
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var clock = Stopwatch.StartNew();
@@ -51,6 +63,8 @@ internal sealed class DemoTelemetryService(TelemetrySnapshotStore store) : Backg
                 Vehicle = vehicle,
                 Sdk = JsonSerializer.SerializeToElement(new
                 {
+                    eventSequence = RecentEvents.Length,
+                    events = RecentEvents,
                     channels = new Dictionary<string, object>
                     {
                         ["truck.navigation.distance"] = 162_000 - phase * 50,

@@ -49,9 +49,14 @@
                                 <div class="sign" role="group" data-label="limit" aria-label="Speed limit">
                                     <b class="digits" id="limit">—</b><span id="limit-unit">km/h</span>
                                 </div>
+                                <div class="overview-cruise-slot">
+                                    <div class="overview-cruise" id="cruise-readout" hidden>
+                                        <span class="overview-metric-icon signal-cruise" id="cruise-icon" role="img"></span>
+                                        <strong class="digits" id="cruise"></strong>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <dl id="drive-readouts"></dl>
                         <ul class="signals" id="signal-readouts" data-label="signals" aria-label="Signals and warnings"></ul>
                     </section>
                     <section class="panel overview-panel">
@@ -68,22 +73,6 @@
                         <h2 data-text="systems">Vehicle systems</h2>
                         <dl id="system-readouts"></dl>
                     </section>
-                    <section class="panel overview-panel overview-condition">
-                        <h2 data-text="condition">Wear and damage</h2>
-                        <h3 data-text="wear">Vehicle wear</h3>
-                        <dl id="wear-readouts"></dl>
-                        <h3 data-text="firstTrailerWear">First trailer wear</h3>
-                        <dl id="trailer-readouts"></dl>
-                        <h3 data-text="damageHeading">Damage</h3>
-                        <dl id="damage-readouts"></dl>
-                    </section>
-                </div>
-                <div class="overview-column">
-                    <section class="panel overview-panel">
-                        <h2 data-text="vehicle">Vehicle</h2>
-                        <p id="vehicle-name" class="overview-destination">—</p>
-                        <dl id="vehicle-readouts"></dl>
-                    </section>
                     <section class="panel overview-panel">
                         <h2 data-text="route">Route</h2>
                         <p id="route-destination" class="overview-destination">—</p>
@@ -93,6 +82,33 @@
                         <h2 data-text="currentJob">Current job</h2>
                         <p id="job-name" class="overview-destination">—</p>
                         <dl id="job-readouts"></dl>
+                    </section>
+                </div>
+                <div class="overview-column">
+                    <section class="panel overview-panel">
+                        <h2 data-text="vehicle">Vehicle</h2>
+                        <p id="vehicle-name" class="overview-destination">—</p>
+                        <dl id="vehicle-readouts"></dl>
+                    </section>
+                    <section class="panel overview-panel overview-condition">
+                        <h2 data-text="condition">Wear and damage</h2>
+                        <h3 data-text="wear">Vehicle wear</h3>
+                        <dl id="wear-readouts"></dl>
+                        <h3 data-text="firstTrailerWear">First trailer wear</h3>
+                        <dl id="trailer-readouts"></dl>
+                        <h3 data-text="damageHeading">Damage</h3>
+                        <dl id="damage-readouts"></dl>
+                    </section>
+                    <section class="panel overview-panel" aria-labelledby="events-title">
+                        <h2 class="overview-events-heading">
+                            <span id="events-title" data-text="recentEvents">Recent game events</span>
+                            <span class="overview-event-count digits">
+                                <span class="sr-only" data-text="eventSequence">Latest event number</span>
+                                <span id="event-sequence">—</span>
+                            </span>
+                        </h2>
+                        <p id="events-empty" class="overview-events-empty" data-text="noEventData">Event data unavailable</p>
+                        <ul id="event-readouts" class="overview-event-list" hidden></ul>
                     </section>
                 </div>
             </div>

@@ -1,5 +1,38 @@
 import { write } from './dashboard-ui.js';
 
+const speedLimits = new WeakMap();
+
+export function renderSpeedLimit(fields, value, unit, number, game) {
+    const sign = fields.limit.closest('.sign');
+    const displayed = number(value);
+    write(fields.limit, displayed);
+    write(fields['limit-unit'], unit);
+
+    let previous = speedLimits.get(sign);
+    if (!previous || previous.game !== game || previous.unit !== unit) {
+        clearTimeout(previous?.timer);
+        sign.classList.remove('limit-changed');
+        previous = { game, unit };
+        speedLimits.set(sign, previous);
+    }
+
+    if (!Number.isFinite(value)) {
+        clearTimeout(previous.timer);
+        sign.classList.remove('limit-changed');
+        return;
+    }
+
+    if (previous.displayed !== undefined && previous.displayed !== displayed) {
+        clearTimeout(previous.timer);
+        sign.classList.remove('limit-changed');
+        // Restart the animation if another limit arrives while it is still running.
+        void sign.offsetWidth;
+        sign.classList.add('limit-changed');
+        previous.timer = setTimeout(() => sign.classList.remove('limit-changed'), 3000);
+    }
+    previous.displayed = displayed;
+}
+
 export function renderSignal(indicator, value, labels, label) {
     const known = typeof value === 'boolean';
     indicator.dataset.known = String(known);
@@ -13,11 +46,10 @@ export function renderSignal(indicator, value, labels, label) {
 }
 
 export function renderInstruments(fields, sample, labels, number) {
-    const { speed, limit, speedUnit, gear, rpm, rpmLimit, left, right } = sample;
+    const { game, speed, limit, speedUnit, gear, rpm, rpmLimit, left, right } = sample;
     write(fields.speed, number(speed));
     write(fields['speed-unit'], speedUnit);
-    write(fields.limit, number(limit));
-    write(fields['limit-unit'], speedUnit);
+    renderSpeedLimit(fields, limit, speedUnit, number, game);
     fields.speed.dataset.over = String(speed > limit + 1);
     write(fields.gear, gear === 0 ? 'N' : gear < 0 ? 'R' + number(-gear) : number(gear));
     renderSignal(fields.left, left, labels, labels.left);

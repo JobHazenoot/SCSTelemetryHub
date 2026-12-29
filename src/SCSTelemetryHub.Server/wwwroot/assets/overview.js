@@ -3,7 +3,6 @@ import { write } from './dashboard-ui.js';
 import { renderInstruments, renderSignal } from './instruments.js';
 
 const groups = {
-    'drive-readouts': [['cruise']],
     'vehicle-readouts': [['plate'], ['odometer'], ['gear-count', 'gears']],
     'tank-readouts': [
         ['fuel', 'fuel', 'level'], ['adblue', 'adblue', 'level'], ['range'], ['consumption'], ['fuel-amount', 'fuelAmount']
@@ -40,13 +39,20 @@ const vehicleWear = [
 ];
 const trailerWear = ['body', 'chassis', 'wheels'];
 const validFraction = value => Number.isFinite(value) && value >= 0 && value <= 1;
+const eventTypes = new Map([
+    ['job.delivered', ['eventDelivered', 'revenue']],
+    ['job.cancelled', ['eventCancelled', 'cancel.penalty']],
+    ['player.fined', ['eventFine', 'fine.amount']],
+    ['player.tollgate.paid', ['eventToll', 'pay.amount']],
+    ['player.use.ferry', ['eventFerry', 'pay.amount']],
+    ['player.use.train', ['eventTrain', 'pay.amount']]
+]);
 
 const signals = [
     ['enginePart', 'truck.engine.enabled', 'engine'],
     ['electric', 'truck.electric.enabled', 'electric'],
     ['lights', 'truck.light.beam.low', 'low-beam'],
     ['highBeam', 'truck.light.beam.high', 'high-beam'],
-    ['cruise', 'truck.cruise_control', 'cruise'],
     ['parking', 'truck.brake.parking', 'parking'],
     ['engineBrake', 'truck.brake.motor', 'engine-brake'],
     ['retarder', 'truck.brake.retarder', 'retarder'],
@@ -63,7 +69,7 @@ const signals = [
 ];
 
 const metricIcons = {
-    cruise: 'cruise', fuel: 'fuel', adblue: 'adblue', 'fuel-amount': 'fuel',
+    fuel: 'fuel', adblue: 'adblue', 'fuel-amount': 'fuel',
     air: 'air', oil: 'oil', coolant: 'temperature', battery: 'battery', 'engine-wear': 'engine'
 };
 const iconTerms = [];
@@ -121,15 +127,90 @@ for (const [key, , icon] of signals) {
 }
 
 let decimalFormat;
+const fuelReadings = new Map();
+const vehicleIdentity = ['id', 'license.plate'];
+let fuelSource;
+let fuelSession;
+let fuelVehicle = {};
+
+function refreshFuelSource(game, simulated, vehicle, sessionId, truck) {
+    const source = vehicle ? `${game}/${simulated}` : null;
+    const changedVehicle = vehicleIdentity.some(key => truck[key] && fuelVehicle[key] && truck[key] !== fuelVehicle[key]);
+    if (source !== fuelSource || (sessionId && fuelSession && sessionId !== fuelSession) ||
+        changedVehicle) {
+        fuelReadings.clear();
+        fuelSession = undefined;
+        fuelVehicle = {};
+    }
+    fuelSource = source;
+    if (sessionId) fuelSession = sessionId;
+    for (const key of vehicleIdentity) {
+        if (truck[key]) fuelVehicle[key] = truck[key];
+    }
+}
+
+function stableFuelReading(key, value, valid) {
+    const now = performance.now();
+    if (valid) {
+        fuelReadings.set(key, { value, at: now });
+        return value;
+    }
+    const last = fuelReadings.get(key);
+    return last && now - last.at < 8000 ? last.value : NaN;
+}
+
+let eventSession;
+let renderedEventSequence;
+
+function renderEvents(fields, session, sequence, events, labels, number, money) {
+    const available = Array.isArray(events) && Number.isSafeInteger(sequence);
+    const latest = available ? sequence : null;
+    if (eventSession === session && renderedEventSequence === latest) return;
+
+    const list = fields['event-readouts'];
+    const open = eventSession === session
+        ? new Set(Array.from(list.querySelectorAll('details[open]'), item => item.dataset.sequence))
+        : new Set();
+    eventSession = session;
+    renderedEventSequence = latest;
+
+    const recent = available ? events.slice(-3).reverse() : [];
+    write(fields['event-sequence'], number(latest));
+    const empty = fields['events-empty'];
+    write(empty, labels[available ? 'noEvents' : 'noEventData']);
+    empty.hidden = recent.length > 0;
+    list.hidden = recent.length === 0;
+    list.replaceChildren(...recent.map(event => {
+        const [label, amountKey] = eventTypes.get(event.id) ?? [];
+        const attributes = event.attributes ?? {};
+        const item = document.createElement('li');
+        const details = document.createElement('details');
+        details.dataset.sequence = String(event.sequence);
+        details.open = open.has(details.dataset.sequence);
+        const summary = document.createElement('summary');
+        summary.textContent = labels[label] ?? event.id;
+        if (Number.isFinite(attributes[amountKey])) {
+            const amount = document.createElement('b');
+            amount.textContent = money(attributes[amountKey]);
+            summary.append(amount);
+        }
+        const data = document.createElement('pre');
+        data.textContent = JSON.stringify(event, null, 2);
+        details.append(summary, data);
+        item.append(details);
+        return item;
+    }));
+}
 
 await connectExample(({
     fields, labels, language, simulated, ats, vehicle, channels, configs, units, number, withUnit, distance, duration,
-    game, gameVersion, gameTime, routeActive, routeMeters, routeSeconds, speed, limit, speedUnit, money, set
+    game, gameVersion, sessionId, eventSequence, events, gameTime, routeActive, routeMeters, routeSeconds, speed, limit, speedUnit, money, set
 }) => {
+    renderEvents(fields, `${game}/${simulated}/${sessionId}`, eventSequence, events, labels, number, money);
     if (!decimalFormat) {
         decimalFormat = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
         for (const [term, label] of iconTerms) term.title = labels[label];
-        const clock = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+        const clock = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
         const tick = () => write(fields['system-time'], clock.format(new Date()));
         tick();
         setInterval(tick, 1000);
@@ -170,7 +251,6 @@ await connectExample(({
     const stage = jobData['bus.stages.current'];
     const now = channels['game.time'];
     const cruise = channels['truck.cruise_control'];
-    const fuelConsumption = channels['truck.fuel.consumption.average'];
     const trailer = channels['trailer.0.connected'] ?? channels['trailer.connected'];
 
     set('profile', ats ? 'ATS' : game === 1 ? 'ETS2' : '');
@@ -184,17 +264,27 @@ await connectExample(({
     const reverse = truck['gears.reverse'];
     set('gear-count', Number.isFinite(forward) || Number.isFinite(reverse) ? `${number(forward)} / ${number(reverse)}` : missing);
     renderInstruments(fields, {
-        speed, limit, speedUnit, gear: channels['truck.displayed.gear'] ?? vehicle?.gear,
+        game, speed, limit, speedUnit, gear: channels['truck.displayed.gear'] ?? vehicle?.gear,
         rpm: vehicle?.engineRpm, rpmLimit: truck['rpm.limit'],
         left: vehicle?.leftIndicator, right: vehicle?.rightIndicator
     }, labels, number);
-    set('cruise', cruise > 0 ? withUnit(cruise * 3.6 * units.distanceFactor, speedUnit)
-        : cruise === 0 ? labels.off : missing);
+    const cruising = Number.isFinite(cruise) && cruise > 0;
+    fields['cruise-readout'].hidden = !cruising;
+    if (cruising) {
+        renderSignal(fields['cruise-icon'], true, labels, labels.cruise);
+        set('cruise', withUnit(cruise * 3.6 * units.distanceFactor, speedUnit));
+    }
     set('odometer', distance(channels['truck.odometer']));
 
     percentage('fuel', ratio(vehicle?.fuelPercent, 100));
     percentage('adblue', ratio(channels['truck.adblue'], truck['adblue.capacity']));
-    set('range', distance(channels['truck.fuel.range']));
+    refreshFuelSource(game, simulated, vehicle, sessionId, truck);
+    const fuelRange = channels['truck.fuel.range'];
+    const consumption = channels['truck.fuel.consumption.average'];
+    const range = stableFuelReading('range', fuelRange, Number.isFinite(fuelRange) &&
+        (fuelRange > 0 || (fuelRange === 0 && channels['truck.fuel.amount'] === 0)));
+    const fuelConsumption = stableFuelReading('consumption', consumption, Number.isFinite(consumption) && consumption > 0);
+    set('range', distance(range));
     set('consumption', fuelConsumption > 0
         ? reading(units.gallons && units.miles ? 2.35214583 / fuelConsumption : fuelConsumption * 100,
             units.gallons && units.miles ? 'mpg' : 'L/100 km') : missing);

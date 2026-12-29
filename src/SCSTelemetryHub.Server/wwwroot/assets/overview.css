@@ -1,32 +1,49 @@
 .overview-shell { max-width: 2200px; padding: 0 clamp(12px, 2vw, 36px) 18px; }
 .overview-shell .topbar { min-height: 48px; padding: 6px 0; border-bottom: 0; }
-.overview-meta { color: var(--muted); font-size: .82rem; white-space: nowrap; }
+.overview-meta { color: var(--muted); font-size: .95rem; white-space: nowrap; }
 .overview-meta :is(b, time) { color: #f0f3f5; font-weight: 650; }
-.overview-speed { padding: 8px 14px 0; grid-template-columns: minmax(0, 1fr) clamp(65px, 17%, 100px); }
+.overview-speed { padding: 8px 14px 12px; grid-template-columns: minmax(0, 1fr) clamp(76px, 19%, 112px); }
 .overview-speed .speed-cluster { max-width: 252px; }
 .overview-speed .speed-value { font-size: clamp(2.5rem, 5vw, 5rem); }
+.overview-speed .speed-aside { justify-items: end; gap: 7px; }
+.overview-speed .gauge-rpm { font-size: .9rem; }
+.overview-cruise-slot { min-height: 28px; }
+.overview-cruise { display: flex; justify-content: flex-end; align-items: center; gap: 3px; white-space: nowrap; color: var(--green); font-size: clamp(.82rem, 1vw, 1.04rem); }
+.overview-cruise .overview-metric-icon { color: var(--green); width: 19px; }
 .overview-turns { display: flex; justify-content: space-between; padding-inline: 8%; }
 .overview-turns .indicator { font-size: 1.5rem; }
 .overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .overview-column { display: grid; align-content: start; gap: 12px; min-width: 0; }
-.overview-panel h2 { margin: 0; padding: 9px 13px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.overview-panel h2 { margin: 0; padding: 9px 13px; border-bottom: 1px solid var(--line); font-size: 1.08rem; }
+.overview-events-heading { display: flex; justify-content: space-between; gap: 8px; }
+.overview-event-count { color: var(--accent); }
+.overview-events-empty, .overview-event-list { margin: 0; padding: 4px 13px; }
+.overview-events-empty { padding-block: 9px; color: var(--muted); }
+.overview-event-list { list-style: none; }
+.overview-event-list li + li { border-top: 1px solid #3a434c65; }
+.overview-event-list summary { padding: 6px 0; cursor: pointer; overflow-wrap: anywhere; }
+.overview-event-list summary b { float: inline-end; margin-inline-start: 10px; white-space: nowrap; }
+.overview-event-list summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.overview-event-list pre { max-height: 8rem; margin: 0 0 5px; padding: 7px; overflow: auto; background: #101316; }
 .overview-panel > dl { margin: 0; padding: 4px 13px; }
 .overview-panel > dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr); align-items: center; gap: 10px; min-height: 31px; padding: 5px 0; }
 .overview-panel > dl > div + div { border-top: 1px solid #3a434c65; }
-.overview-panel > dl dd { min-width: 0; margin: 0; font-size: .88rem; font-weight: 650; text-align: end; overflow-wrap: anywhere; }
+.overview-panel .measure-label { font-size: clamp(.89rem, .87vw, 1.04rem); }
+.overview-panel > dl dd { min-width: 0; margin: 0; font-size: clamp(.96rem, .94vw, 1.14rem); font-weight: 650; text-align: end; overflow-wrap: anywhere; }
 .overview-metric-icon { display: grid; place-items: center; width: 23px; height: 20px; color: var(--muted); }
 .overview-metric-icon::before { content: ''; width: 24px; height: 24px; background: currentColor; clip-path: var(--symbol); transform: scale(.8); }
-.overview-destination { color: var(--accent); font-size: 1.05rem; font-weight: 680; margin: 8px 13px 3px; overflow-wrap: anywhere; }
+.overview-destination { color: var(--accent); font-size: 1.24rem; font-weight: 680; margin: 8px 13px 3px; overflow-wrap: anywhere; }
 .overview-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px; }
 .overview-bar { position: relative; display: block; min-width: 0; height: 7px; border-radius: 2px; background: #101316; outline: 1px solid #3a434c80; }
 .overview-bar::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--fill, 0%); border-radius: inherit; background: var(--meter-color, var(--accent)); }
 .overview-bar[data-kind="wear"] { --meter-color: #ef9c7d; }
-.overview-condition h3 { margin: 0; padding: 8px 13px 2px; color: var(--muted); font-size: .79rem; }
+.overview-condition h3 { margin: 0; padding: 8px 13px 2px; color: var(--muted); font-size: .93rem; }
 .overview-condition dl + h3 { border-top: 1px solid var(--line); }
 .overview-condition dl > [data-kind="wear-summary"] .measure-label { color: #f0f3f5; font-weight: 650; }
 .overview-bar[data-kind="wear-summary"] { height: 11px; --meter-color: #ef9c7d; }
 .overview-bar[data-kind="damage"] { height: 11px; --meter-color: #ff6868; }
 .overview-bar[data-missing] { outline-style: dashed; }
+.overview-shell .signals { column-gap: 5px; }
 .overview-shell .signal-icon { width: 29px; height: 31px; }
 .signal-engine {
     --signal: #99e849;
