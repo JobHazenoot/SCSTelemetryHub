@@ -29,7 +29,11 @@ var app = builder.Build();
 
 if (Directory.Exists(app.Environment.WebRootPath))
 {
-    app.UseStaticFiles();
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = static context =>
+            context.Context.Response.Headers.CacheControl = "no-cache"
+    });
 }
 
 app.UseWebSockets(new WebSocketOptions
