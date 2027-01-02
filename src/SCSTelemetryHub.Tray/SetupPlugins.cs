@@ -29,22 +29,38 @@ internal static class SetupPlugins
             var directory = game.IsInstalledAt(manualPath) ? manualPath : GameSupport.Detect(game);
             if (directory is null) return (int)InstallResult.NotFound;
 
-            return (int)(Install(game, directory) ? InstallResult.Installed : InstallResult.UpToDate);
+            return (int)(Install(game, directory, replaceExisting: false, guardDestination: false)
+                ? InstallResult.Installed : InstallResult.UpToDate);
         }
         catch (PluginConflictException) { return (int)InstallResult.Conflict; }
         catch (Exception ex) when (IsOperationError(ex)) { return (int)InstallResult.Skipped; }
     }
 
-    public static bool Install(Game game, string directory, bool replaceExisting = false)
+    public static bool InstallFromTray(Game game, string directory, bool replaceExisting = false)
     {
-        if (!GameSupport.CanManagePlugins())
+        bool standardUser = GameSupport.CanManagePlugins();
+        if (!standardUser && !GameSupport.CanManagePluginsFromTray())
             throw new InvalidOperationException(T("PluginNeedsStandardUser"));
+
+        return Install(game, directory, replaceExisting, guardDestination: !standardUser);
+    }
+
+    private static bool Install(Game game, string directory, bool replaceExisting, bool guardDestination)
+    {
+        if (!game.IsInstalledAt(directory))
+            throw new InvalidOperationException(T("MissingGameFolder", game.ShortName));
 
         using var receiptLock = LockReceipts();
         var receipts = ReadReceipts();
         directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         string dll = GameSupport.PluginPath(game, directory);
         string license = GameSupport.PluginLicensePath(game, directory);
+        using var destination = guardDestination ? PluginDirectoryGuard.Open(game.PluginDirectory(directory), create: true) : null;
+        if (guardDestination)
+        {
+            PluginDirectoryGuard.CheckFile(dll);
+            PluginDirectoryGuard.CheckFile(license);
+        }
         var receipt = receipts.Find(item => item.Game == game.Id &&
             string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(item.Directory)),
                 directory, StringComparison.OrdinalIgnoreCase));
@@ -65,6 +81,19 @@ internal static class SetupPlugins
     public static int Remove()
     {
         if (!GameSupport.CanManagePlugins()) return 1;
+        return Remove(guardDestination: false);
+    }
+
+    public static int RemoveFromTray()
+    {
+        bool standardUser = GameSupport.CanManagePlugins();
+        if (!standardUser && !GameSupport.CanManagePluginsFromTray())
+            throw new InvalidOperationException(T("PluginNeedsStandardUser"));
+        return Remove(guardDestination: !standardUser);
+    }
+
+    private static int Remove(bool guardDestination)
+    {
         try
         {
             using var receiptLock = LockReceipts();
@@ -72,7 +101,8 @@ internal static class SetupPlugins
             foreach (var receipt in receipts.ToArray())
             {
                 var game = Array.Find(Game.All, candidate => candidate.Id == receipt.Game);
-                if (game is null || !game.IsInstalledAt(receipt.Directory))
+                if (game is null || !game.IsInstalledAt(receipt.Directory) ||
+                    !Directory.Exists(game.PluginDirectory(receipt.Directory)))
                 {
                     receipts.Remove(receipt);
                     continue;
@@ -80,6 +110,13 @@ internal static class SetupPlugins
 
                 string dll = GameSupport.PluginPath(game, receipt.Directory);
                 string license = GameSupport.PluginLicensePath(game, receipt.Directory);
+                using var destination = guardDestination
+                    ? PluginDirectoryGuard.Open(game.PluginDirectory(receipt.Directory), create: false) : null;
+                if (guardDestination)
+                {
+                    PluginDirectoryGuard.CheckFile(dll);
+                    PluginDirectoryGuard.CheckFile(license);
+                }
                 bool ownedDll = Matches(dll, receipt.DllHash);
                 bool ownedLicense = (!File.Exists(dll) || ownedDll) && Matches(license, receipt.LicenseHash);
                 if (ownedDll || ownedLicense)

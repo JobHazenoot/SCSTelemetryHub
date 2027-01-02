@@ -56,8 +56,10 @@ en.PluginNotFound=%1: game not found. If installed elsewhere, choose its folder 
 nl.PluginNotFound=%1: spel niet gevonden. Kies bij een afwijkende installatie de spelmap in de tray-app.
 en.PluginSkipped=%1: plugin not installed. Close the game and check that your Windows account can write to its folder. You can try again in the tray app.
 nl.PluginSkipped=%1: plugin niet geïnstalleerd. Sluit het spel en controleer of je Windows-account schrijfrechten heeft op de spelmap. Je kunt het opnieuw proberen in de tray-app.
-en.PluginElevated=%1: installer could not start plugin setup with standard Windows permissions. Open the tray app normally from the Start menu and install the plugin there.
-nl.PluginElevated=%1: de setup kon de plugininstallatie niet met gewone Windows-rechten starten. Open de tray-app normaal via het Startmenu en installeer de plugin daar.
+en.PluginElevated=%1: automatic plugin installation skipped.
+nl.PluginElevated=%1: automatische plugininstallatie overgeslagen.
+en.PluginManualAction=Finish setup, then open SCS Telemetry Hub from the Start menu. In the tray app, choose Install plugin or Update plugin for the games listed above.
+nl.PluginManualAction=Rond de setup af en open SCS Telemetry Hub via het Startmenu. Kies in de tray-app bij de genoemde spellen voor Plugin installeren of Plugin bijwerken.
 en.PluginConflict=%1: an existing plugin is managed outside this installation. Use the tray app to review and replace it.
 nl.PluginConflict=%1: een bestaande plugin wordt buiten deze installatie beheerd. Gebruik de tray-app om de vervanging te beoordelen en te bevestigen.
 en.CleanupWarning=One or more managed plugins could not be removed. Close ETS2 and ATS before removing managed plugins.
@@ -260,7 +262,7 @@ begin
   end;
 end;
 
-function InstallGamePlugin(const GameName: String): String;
+function InstallGamePlugin(const GameName: String; var ManualActionNeeded: Boolean): String;
 var
   ResultCode: Integer;
 begin
@@ -275,7 +277,11 @@ begin
         1: Result := FmtMessage(CustomMessage('PluginUpToDate'), [GameName]);
         2: Result := FmtMessage(CustomMessage('PluginNotFound'), [GameName]);
         3: Result := FmtMessage(CustomMessage('PluginSkipped'), [GameName]);
-        4: Result := FmtMessage(CustomMessage('PluginElevated'), [GameName]);
+        4:
+          begin
+            ManualActionNeeded := True;
+            Result := FmtMessage(CustomMessage('PluginElevated'), [GameName]);
+          end;
         5: Result := FmtMessage(CustomMessage('PluginConflict'), [GameName]);
       end;
     end;
@@ -288,10 +294,14 @@ end;
 procedure InstallGamePlugins;
 var
   Summary: String;
+  ManualActionNeeded: Boolean;
 begin
+  ManualActionNeeded := False;
   Summary := CustomMessage('PluginSummary') + #13#10#13#10;
-  Summary := Summary + InstallGamePlugin('ETS2') + #13#10;
-  Summary := Summary + InstallGamePlugin('ATS');
+  Summary := Summary + InstallGamePlugin('ETS2', ManualActionNeeded) + #13#10;
+  Summary := Summary + InstallGamePlugin('ATS', ManualActionNeeded);
+  if ManualActionNeeded then
+    Summary := Summary + #13#10#13#10 + CustomMessage('PluginManualAction');
 
   if not WizardSilent then
     SuppressibleMsgBox(Summary, mbInformation, MB_OK, IDOK);

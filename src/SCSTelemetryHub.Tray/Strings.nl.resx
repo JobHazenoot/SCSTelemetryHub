@@ -22,6 +22,7 @@
   <data name="Exit" xml:space="preserve"><value>Afsluiten</value></data>
   <data name="InstallPlugin" xml:space="preserve"><value>Plugin installeren</value></data>
   <data name="PluginNeedsStandardUser" xml:space="preserve"><value>Open SCS Telemetry Hub normaal via het Startmenu om plugins met je eigen Windows-rechten te installeren.</value></data>
+  <data name="UnsafeAdminPluginFolder" xml:space="preserve"><value>Als Gebruikersaccountbeheer uitstaat, kun je plugins alleen beheren in een lokale spelmap zonder mapkoppelingen of junctions.</value></data>
   <data name="ReplaceExistingPlugin" xml:space="preserve"><value>De bestaande plugin voor {0} wordt niet door deze app beheerd. Wil je de plugin vervangen en het beheer overnemen?</value></data>
   <data name="RemoveManagedPlugins" xml:space="preserve"><value>Beheerde plugins verwijderen…</value></data>
   <data name="InvalidPluginReceipt" xml:space="preserve"><value>De gegevens van de geïnstalleerde plugins konden niet worden gelezen.</value></data>

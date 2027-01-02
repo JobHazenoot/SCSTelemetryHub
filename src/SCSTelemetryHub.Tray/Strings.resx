@@ -22,6 +22,7 @@
   <data name="Exit" xml:space="preserve"><value>Exit</value></data>
   <data name="InstallPlugin" xml:space="preserve"><value>Install plugin</value></data>
   <data name="PluginNeedsStandardUser" xml:space="preserve"><value>Open SCS Telemetry Hub normally from the Start menu to install plugins with your own Windows permissions.</value></data>
+  <data name="UnsafeAdminPluginFolder" xml:space="preserve"><value>With User Account Control disabled, plugins can only be managed in a local game folder without folder links or junctions.</value></data>
   <data name="ReplaceExistingPlugin" xml:space="preserve"><value>An existing {0} plugin is not registered to this app. Replace it and manage the replacement here?</value></data>
   <data name="RemoveManagedPlugins" xml:space="preserve"><value>Remove managed plugins…</value></data>
   <data name="InvalidPluginReceipt" xml:space="preserve"><value>The record of installed plugins could not be read.</value></data>

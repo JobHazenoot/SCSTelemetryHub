@@ -80,7 +80,9 @@ shortcut and installs the plugin in detected Steam games with the permissions
 of the account that started setup. The installer reports the result separately
 for each game. If setup was started from an elevated process, open the tray app
 normally from the Start menu to install the plugins. Game folders must be
-writable by that Windows account. For a new installation, setup defaults to
+writable by that Windows account. On a PC with User Account Control disabled,
+use the tray app's plugin buttons to manage plugins in local game folders
+without directory links or junctions. For a new installation, setup defaults to
 **Install for all users** under Program Files and requests administrator
 approval. Choose **Install for me only** to install under
 `%LOCALAPPDATA%\Programs` without administrator approval. When updating an

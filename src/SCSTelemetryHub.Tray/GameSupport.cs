@@ -160,11 +160,18 @@ internal static partial class GameSupport
         return !identity.IsSystem && !new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
     }
 
+    public static bool CanManagePluginsFromTray()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        if (identity.IsSystem) return false;
+        if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)) return true;
+
+        using var policy = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System");
+        return Environment.UserInteractive && policy?.GetValue("EnableLUA") is 0;
+    }
+
     internal static bool Install(Game game, string directory, bool mayOverwrite, bool writeLicense)
     {
-        if (!CanManagePlugins())
-            throw new InvalidOperationException(T("PluginNeedsStandardUser"));
-
         if (!game.IsInstalledAt(directory))
             throw new InvalidOperationException(T("MissingGameFolder", game.ShortName));
 
@@ -184,19 +191,23 @@ internal static partial class GameSupport
 
         Directory.CreateDirectory(destination);
         if (writeLicense)
-            File.Copy(Path.Combine(source, SourceLicenseName), PluginLicensePath(game, directory), overwrite: true);
+            ReplacePluginFile(Path.Combine(source, SourceLicenseName), PluginLicensePath(game, directory));
+        ReplacePluginFile(sourceDll, targetDll);
+        return true;
+    }
 
-        string temporaryDll = Path.Combine(destination, $".{Guid.NewGuid():N}.tmp");
+    private static void ReplacePluginFile(string source, string destination)
+    {
+        string temporaryFile = Path.Combine(Path.GetDirectoryName(destination)!, $".{Guid.NewGuid():N}.tmp");
         try
         {
-            File.Copy(sourceDll, temporaryDll);
-            File.Move(temporaryDll, targetDll, overwrite: true);
+            File.Copy(source, temporaryFile);
+            File.Move(temporaryFile, destination, overwrite: true);
         }
         finally
         {
-            File.Delete(temporaryDll);
+            File.Delete(temporaryFile);
         }
-        return true;
     }
 
     private static byte[] ComputeHash(string file)

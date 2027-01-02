@@ -247,13 +247,13 @@ internal sealed partial class HubTray : ApplicationContext
         ShowAction(() =>
         {
             bool installed;
-            try { installed = SetupPlugins.Install(game, directory); }
+            try { installed = SetupPlugins.InstallFromTray(game, directory); }
             catch (SetupPlugins.PluginConflictException)
             {
                 if (MessageBox.Show(_window, T("ReplaceExistingPlugin", game.ShortName), "SCS Telemetry Hub",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                     return;
-                installed = SetupPlugins.Install(game, directory, replaceExisting: true);
+                installed = SetupPlugins.InstallFromTray(game, directory, replaceExisting: true);
             }
             ShowMessage(installed
                 ? T("PluginInstalled", game.ShortName)
@@ -270,9 +270,7 @@ internal sealed partial class HubTray : ApplicationContext
 
         ShowAction(() =>
         {
-            if (!GameSupport.CanManagePlugins())
-                throw new InvalidOperationException(T("PluginNeedsStandardUser"));
-            ShowMessage(T(SetupPlugins.Remove() == 0 ? "ManagedPluginsRemoved" : "ManagedPluginsNotRemoved"));
+            ShowMessage(T(SetupPlugins.RemoveFromTray() == 0 ? "ManagedPluginsRemoved" : "ManagedPluginsNotRemoved"));
         });
         RenderStatus();
     }
