@@ -3,6 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="SCSTelemetryHub.Server.Tests" />
     <ProjectReference Include="..\SCSTelemetryHub.Core\SCSTelemetryHub.Core.csproj" />
     <ProjectReference Include="..\SCSTelemetryHub.Protocol\SCSTelemetryHub.Protocol.csproj" />
   </ItemGroup>

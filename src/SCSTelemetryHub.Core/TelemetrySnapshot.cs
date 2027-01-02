@@ -41,12 +41,12 @@ public sealed record GameUnits(
     bool? Miles = null, bool? Gallons = null, bool? Fahrenheit = null, bool? Pounds = null);
 
 public sealed record VehicleTelemetry(
-    double SpeedKph,
-    int EngineRpm,
-    int Gear,
-    double FuelPercent,
-    double Steering,
-    double Throttle,
-    double Brake,
-    bool LeftIndicator,
-    bool RightIndicator);
+    double? SpeedKph,
+    int? EngineRpm,
+    int? Gear,
+    double? FuelPercent,
+    double? Steering,
+    double? Throttle,
+    double? Brake,
+    bool? LeftIndicator,
+    bool? RightIndicator);

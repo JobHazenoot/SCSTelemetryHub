@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using static SCSTelemetryHub.Tray.UiLanguage;
 
@@ -7,70 +5,69 @@ namespace SCSTelemetryHub.Tray;
 
 internal static class SetupPlugins
 {
-    private static readonly string ReceiptFile = Path.Combine(AppContext.BaseDirectory, "setup-plugins.json");
+    private static readonly string ReceiptFile = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SCSTelemetryHub", "setup-plugins.json");
+    private static readonly string LegacyReceiptFile = Path.Combine(AppContext.BaseDirectory, "setup-plugins.json");
+
+    // Exit codes used by the installer, without passing a file from the user process back to elevated setup.
+    private enum InstallResult { Installed, UpToDate, NotFound, Skipped, Elevated, Conflict }
+
+    internal sealed class PluginConflictException : IOException;
 
     private sealed record InstalledPlugin(int Game, string Directory, string DllHash, string? LicenseHash);
 
-    public static int Install(string report, string language)
+    public static int Install(string shortName)
     {
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language == "nl" ? "nl" : "en");
-        var messages = new List<string>();
+        if (!GameSupport.CanManagePlugins()) return (int)InstallResult.Elevated;
+        var game = Array.Find(Game.All, candidate => candidate.ShortName == shortName);
+        if (game is null) return (int)InstallResult.NotFound;
+
         try
         {
-            var receipts = ReadReceipts();
             var overrides = GameSupport.LoadOverrides();
-            foreach (var game in Game.All)
-            {
-                try
-                {
-                    overrides.TryGetValue(game.Id, out var manualPath);
-                    var directory = game.IsInstalledAt(manualPath) ? manualPath : GameSupport.Detect(game);
-                    if (directory is null)
-                    {
-                        messages.Add(T("SetupNotFound", game.ShortName));
-                        continue;
-                    }
+            overrides.TryGetValue(game.Id, out var manualPath);
+            var directory = game.IsInstalledAt(manualPath) ? manualPath : GameSupport.Detect(game);
+            if (directory is null) return (int)InstallResult.NotFound;
 
-                    string dll = GameSupport.PluginPath(game, directory);
-                    string license = GameSupport.PluginLicensePath(game, directory);
-                    var receipt = receipts.Find(item => item.Game == game.Id &&
-                        string.Equals(item.Directory, directory, StringComparison.OrdinalIgnoreCase));
-                    bool ownsDll = !File.Exists(dll) || Matches(dll, receipt?.DllHash);
-                    bool ownsLicense = !File.Exists(license) || Matches(license, receipt?.LicenseHash);
-                    bool installed = GameSupport.Install(game, directory);
-                    if (installed && ownsDll)
-                    {
-                        if (receipt is not null) receipts.Remove(receipt);
-                        receipts.Add(new(game.Id, directory, GameSupport.FileHash(dll),
-                            ownsLicense ? GameSupport.FileHash(license) : null));
-                        SaveReceipts(receipts);
-                    }
-
-                    messages.Add(T(installed ? "SetupInstalled" : "SetupUpToDate", game.ShortName));
-                }
-                catch (Exception ex) when (IsOperationError(ex))
-                {
-                    messages.Add(T("SetupSkipped", game.ShortName) + " " + ex.Message);
-                }
-            }
+            return (int)(Install(game, directory) ? InstallResult.Installed : InstallResult.UpToDate);
         }
-        catch (Exception ex) when (IsOperationError(ex))
+        catch (PluginConflictException) { return (int)InstallResult.Conflict; }
+        catch (Exception ex) when (IsOperationError(ex)) { return (int)InstallResult.Skipped; }
+    }
+
+    public static bool Install(Game game, string directory, bool replaceExisting = false)
+    {
+        if (!GameSupport.CanManagePlugins())
+            throw new InvalidOperationException(T("PluginNeedsStandardUser"));
+
+        using var receiptLock = LockReceipts();
+        var receipts = ReadReceipts();
+        directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
+        string dll = GameSupport.PluginPath(game, directory);
+        string license = GameSupport.PluginLicensePath(game, directory);
+        var receipt = receipts.Find(item => item.Game == game.Id &&
+            string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(item.Directory)),
+                directory, StringComparison.OrdinalIgnoreCase));
+        bool writeLicense = !File.Exists(license) || Matches(license, receipt?.LicenseHash);
+        bool installed = GameSupport.Install(game, directory, replaceExisting || !File.Exists(dll) ||
+            Matches(dll, receipt?.DllHash), writeLicense);
+        if (installed)
         {
-            messages.Add(ex.Message);
+            if (receipt is not null) receipts.Remove(receipt);
+            receipts.Add(new(game.Id, directory, GameSupport.FileHash(dll),
+                writeLicense ? GameSupport.FileHash(license) : null));
         }
-
-        try
-        {
-            File.WriteAllLines(report, messages, Encoding.UTF8);
-            return 0;
-        }
-        catch (Exception ex) when (IsOperationError(ex)) { return 1; }
+        if (installed || (receipts.Count > 0 && !File.Exists(ReceiptFile)))
+            SaveReceipts(receipts);
+        return installed;
     }
 
     public static int Remove()
     {
+        if (!GameSupport.CanManagePlugins()) return 1;
         try
         {
+            using var receiptLock = LockReceipts();
             var receipts = ReadReceipts();
             foreach (var receipt in receipts.ToArray())
             {
@@ -83,34 +80,51 @@ internal static class SetupPlugins
 
                 string dll = GameSupport.PluginPath(game, receipt.Directory);
                 string license = GameSupport.PluginLicensePath(game, receipt.Directory);
-                if (Matches(dll, receipt.DllHash))
+                bool ownedDll = Matches(dll, receipt.DllHash);
+                bool ownedLicense = (!File.Exists(dll) || ownedDll) && Matches(license, receipt.LicenseHash);
+                if (ownedDll || ownedLicense)
                 {
                     if (game.IsRunning()) continue;
-                    File.Delete(dll);
-                    if (Matches(license, receipt.LicenseHash)) File.Delete(license);
+                    if (ownedDll) File.Delete(dll);
+                    if (ownedLicense) File.Delete(license);
                 }
                 receipts.Remove(receipt);
             }
-            if (receipts.Count == 0) File.Delete(ReceiptFile);
-            else SaveReceipts(receipts);
+            SaveReceipts(receipts);
             return receipts.Count == 0 ? 0 : 1;
         }
         catch (Exception ex) when (IsOperationError(ex)) { return 1; }
     }
 
-    private static List<InstalledPlugin> ReadReceipts() => File.Exists(ReceiptFile)
-        ? JsonSerializer.Deserialize<List<InstalledPlugin>>(File.ReadAllText(ReceiptFile)) ?? [] : [];
+    private static FileStream LockReceipts()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(ReceiptFile)!);
+        return File.Open(ReceiptFile + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    private static List<InstalledPlugin> ReadReceipts()
+    {
+        string path = File.Exists(ReceiptFile) ? ReceiptFile : LegacyReceiptFile;
+        if (!File.Exists(path)) return [];
+        try { return JsonSerializer.Deserialize<List<InstalledPlugin>>(File.ReadAllText(path)) ?? []; }
+        catch (JsonException ex) { throw new IOException(T("InvalidPluginReceipt"), ex); }
+    }
 
     private static void SaveReceipts(List<InstalledPlugin> receipts)
     {
-        string temporary = ReceiptFile + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(receipts));
-        File.Move(temporary, ReceiptFile, overwrite: true);
+        string temporary = ReceiptFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(receipts));
+            File.Move(temporary, ReceiptFile, overwrite: true);
+        }
+        finally { File.Delete(temporary); }
     }
 
     private static bool Matches(string path, string? hash) =>
         hash is not null && File.Exists(path) && GameSupport.FileHash(path) == hash;
 
     private static bool IsOperationError(Exception ex) =>
-        ex is IOException or UnauthorizedAccessException or InvalidOperationException or JsonException or ArgumentException;
+        ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
+            or System.Security.SecurityException;
 }

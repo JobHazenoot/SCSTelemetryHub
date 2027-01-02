@@ -1,4 +1,5 @@
 #include "sdk_output.hpp"
+#include "diagnostics.hpp"
 
 #include <common/scssdk_telemetry_common_channels.h>
 #include <common/scssdk_telemetry_common_configs.h>
@@ -51,9 +52,16 @@ scs_telemetry_register_for_channel_t register_channel = nullptr;
 scs_telemetry_unregister_from_channel_t unregister_channel = nullptr;
 std::string metadata;
 std::string output;
+std::map<std::string, scs_result_t, std::less<>> rejected_channels;
 scs_telemetry_frame_start_t timings{};
 std::uint64_t event_sequence = 0;
 constexpr std::size_t event_history_size = 128;
+
+auto now_microseconds()
+{
+    return std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+}
 
 template<typename T>
 void number(std::string& json, T value)
@@ -193,9 +201,13 @@ void subscribe(const std::string& name, channel_series& series, scs_u32_t index)
 {
     auto [entry, inserted] = series.values.try_emplace(index);
     if (!inserted) return;
-    if (register_channel(name.c_str(), index, series.type, SCS_TELEMETRY_CHANNEL_FLAG_no_value,
-        on_channel, &entry->second) != SCS_RESULT_ok)
+    const auto result = register_channel(name.c_str(), index, series.type, SCS_TELEMETRY_CHANNEL_FLAG_no_value,
+        on_channel, &entry->second);
+    if (result != SCS_RESULT_ok)
+    {
+        rejected_channels.insert_or_assign(name, result);
         series.values.erase(entry);
+    }
 }
 
 void add_channel(std::string name, const definition& def, std::string configuration_id)
@@ -221,11 +233,12 @@ void resize_series(const std::string& name, channel_series& series, scs_u32_t co
 }
 }
 
-void initialize(scs_u32_t version, const scs_telemetry_init_params_v100_t& sdk)
+void initialize(scs_u32_t version, scs_u32_t expected_game_version, const scs_telemetry_init_params_v100_t& sdk)
 {
     channels.clear();
     configs.clear();
     events.clear();
+    rejected_channels.clear();
     event_sequence = 0;
     timings = {};
     register_channel = sdk.register_for_channel;
@@ -233,14 +246,19 @@ void initialize(scs_u32_t version, const scs_telemetry_init_params_v100_t& sdk)
     output.reserve(128 * 1024);
     metadata = R"({"gameName":)";
     quoted(metadata, sdk.common.game_name ? sdk.common.game_name : sdk.common.game_id);
+    metadata += R"(,"gameId":)";
+    quoted(metadata, sdk.common.game_id);
     metadata += R"(,"gameVersion":)";
     number(metadata, sdk.common.game_version);
     metadata += R"(,"apiVersion":)";
     number(metadata, version);
+    metadata += R"(,"pluginApiVersion":)";
+    number(metadata, SCS_TELEMETRY_VERSION_CURRENT);
+    metadata += R"(,"expectedGameApiVersion":)";
+    number(metadata, expected_game_version);
+    metadata += R"(,"sdkRelease":"1.17")";
     metadata += R"(,"sessionStartedUnixMicroseconds":)";
-    number(metadata, std::chrono::duration_cast<std::chrono::microseconds>(
-        std::chrono::system_clock::now().time_since_epoch()).count());
-
+    number(metadata, now_microseconds());
     for (const auto& def : definitions)
     {
         const std::string_view name = def.name;
@@ -258,6 +276,8 @@ void initialize(scs_u32_t version, const scs_telemetry_init_params_v100_t& sdk)
         }
     }
 }
+
+const std::string& session_metadata() { return metadata; }
 
 void configuration(const scs_telemetry_configuration_t& config)
 {
@@ -277,6 +297,14 @@ void configuration(const scs_telemetry_configuration_t& config)
     for (auto& [name, series] : channels)
         if (series.index_kind != indices::scalar && series.configuration_id == config.id)
             resize_series(name, series, count);
+
+    if (diagnostics::enabled())
+    {
+        std::string record = R"({"id":)";
+        quoted(record, config.id);
+        record += R"(,"attributes":)" + json + '}';
+        diagnostics::record(metadata, "configuration", record);
+    }
 }
 
 void gameplay(const scs_telemetry_gameplay_event_t& event)
@@ -288,8 +316,10 @@ void gameplay(const scs_telemetry_gameplay_event_t& event)
     json += R"(,"attributes":)";
     attributes_json(json, event.attributes);
     json += '}';
-    events.push_back(std::move(json));
+    events.push_back(json);
     if (events.size() > event_history_size) events.pop_front();
+
+    diagnostics::record(metadata, "gameplay", json);
 }
 
 void frame(const scs_telemetry_frame_start_t& frame)
@@ -350,6 +380,21 @@ const std::string& serialize()
     {
         member(output, id, first);
         output += config;
+    }
+    if (diagnostics::sample_due())
+    {
+        // The dashboard history may contain events from before capture was enabled.
+        std::string sample = "{";
+        sample.append(output, metadata.size() + 1, std::string::npos);
+        sample += R"(},"rejectedChannels":{)";
+        first = true;
+        for (const auto& [name, result] : rejected_channels)
+        {
+            member(sample, name, first);
+            number(sample, result);
+        }
+        sample += "}}";
+        diagnostics::record(metadata, "sample", sample);
     }
     output += R"(},"eventSequence":)";
     number(output, event_sequence);

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -17,7 +18,9 @@ internal sealed record Game(int Id, string ShortName, string Name, string SteamI
     ];
 
     public bool IsInstalledAt(string? directory) => directory is not null &&
-        File.Exists(Path.Combine(directory, "bin", "win_x64", Executable + ".exe"));
+        File.Exists(ExecutablePath(directory));
+
+    public string ExecutablePath(string directory) => Path.Combine(directory, "bin", "win_x64", Executable + ".exe");
 
     public bool IsRunning()
     {
@@ -119,13 +122,49 @@ internal static partial class GameSupport
     public static bool HasPlugin(Game game, string directory) =>
         File.Exists(PluginPath(game, directory));
 
+    public static ProcessStartInfo GameStartInfo(Game game, string directory, bool useSteam)
+    {
+        if (!game.IsInstalledAt(directory))
+            throw new InvalidOperationException(T("MissingGameFolder", game.ShortName));
+
+        if (useSteam)
+            return new ProcessStartInfo($"steam://rungameid/{game.SteamId}") { UseShellExecute = true };
+
+        string executable = game.ExecutablePath(directory);
+        return new ProcessStartInfo(executable) { WorkingDirectory = Path.GetDirectoryName(executable)! };
+    }
+
+    public static Bitmap? ReadGameIcon(Game game, string? directory)
+    {
+        if (directory is null) return null;
+        try
+        {
+            using var icon = Icon.ExtractAssociatedIcon(game.ExecutablePath(directory));
+            return icon?.ToBitmap();
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or
+            System.Runtime.InteropServices.ExternalException)
+        {
+            return null;
+        }
+    }
+
     public static string PluginPath(Game game, string directory) => Path.Combine(game.PluginDirectory(directory), DllName);
 
     public static string PluginLicensePath(Game game, string directory) =>
         Path.Combine(game.PluginDirectory(directory), InstalledLicenseName);
 
-    public static bool Install(Game game, string directory)
+    public static bool CanManagePlugins()
     {
+        using var identity = WindowsIdentity.GetCurrent();
+        return !identity.IsSystem && !new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    internal static bool Install(Game game, string directory, bool mayOverwrite, bool writeLicense)
+    {
+        if (!CanManagePlugins())
+            throw new InvalidOperationException(T("PluginNeedsStandardUser"));
+
         if (!game.IsInstalledAt(directory))
             throw new InvalidOperationException(T("MissingGameFolder", game.ShortName));
 
@@ -137,13 +176,15 @@ internal static partial class GameSupport
         string targetDll = PluginPath(game, directory);
         if (File.Exists(targetDll) && ComputeHash(sourceDll).SequenceEqual(ComputeHash(targetDll)))
             return false;
+        if (!mayOverwrite)
+            throw new SetupPlugins.PluginConflictException();
 
         if (game.IsRunning())
             throw new InvalidOperationException(T("CloseGame", game.ShortName));
 
         Directory.CreateDirectory(destination);
-        File.Copy(Path.Combine(source, SourceLicenseName),
-            PluginLicensePath(game, directory), overwrite: true);
+        if (writeLicense)
+            File.Copy(Path.Combine(source, SourceLicenseName), PluginLicensePath(game, directory), overwrite: true);
 
         string temporaryDll = Path.Combine(destination, $".{Guid.NewGuid():N}.tmp");
         try

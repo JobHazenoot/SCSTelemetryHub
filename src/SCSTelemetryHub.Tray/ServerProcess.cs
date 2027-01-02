@@ -20,7 +20,7 @@ internal sealed record ServerSnapshot(
 internal sealed class ServerProcess : IDisposable
 {
     private const int Port = 5180;
-    public const string DashboardUrl = "http://127.0.0.1:5180/dashboards.html";
+    public const string DashboardUrl = "http://127.0.0.1:5180/dashboards/overview.html";
     private readonly HttpClient _client = new()
     {
         BaseAddress = new Uri("http://127.0.0.1:5180"),

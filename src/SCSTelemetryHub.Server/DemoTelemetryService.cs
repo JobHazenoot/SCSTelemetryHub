@@ -44,15 +44,18 @@ internal sealed class DemoTelemetryService(TelemetrySnapshotStore store) : Backg
                 _ => 0
             };
             bool blinkOn = phase % 1 < 0.5;
+            int engineRpm = gear == 0 ? 650 : 850 + (int)((speed - (gear - 1) * 10) * 75);
+            double fuelPercent = Math.Round(75 - phase / 20, 2);
+            double brake = phase >= 25 && phase < 37 ? 0.4 : 0;
 
             var vehicle = new VehicleTelemetry(
                 SpeedKph: Math.Round(speed, 1),
-                EngineRpm: gear == 0 ? 650 : 850 + (int)((speed - (gear - 1) * 10) * 75),
+                EngineRpm: engineRpm,
                 Gear: gear,
-                FuelPercent: Math.Round(75 - phase / 20, 2),
+                FuelPercent: fuelPercent,
                 Steering: Math.Round(steering, 2),
                 Throttle: phase < 15 ? 0.65 : phase < 25 ? 0.22 : 0,
-                Brake: phase >= 25 && phase < 37 ? 0.4 : 0,
+                Brake: brake,
                 LeftIndicator: blinkOn && phase >= 3 && phase < 9,
                 RightIndicator: blinkOn && phase >= 28 && phase < 34);
 
@@ -73,17 +76,17 @@ internal sealed class DemoTelemetryService(TelemetrySnapshotStore store) : Backg
                         ["truck.cruise_control"] = phase is >= 15 and < 25 ? 75 / 3.6 : 0,
                         ["truck.input.clutch"] = phase < 3 ? (3 - phase) / 3 : 0,
                         ["truck.odometer"] = 83_246 + elapsed * .014,
-                        ["truck.fuel.amount"] = vehicle.FuelPercent * 6,
+                        ["truck.fuel.amount"] = fuelPercent * 6,
                         ["truck.fuel.range"] = 780 - phase * .3,
                         ["truck.fuel.consumption.average"] = .29,
                         ["truck.fuel.warning"] = false,
                         ["truck.adblue"] = 35 - phase / 100,
                         ["truck.adblue.warning"] = false,
-                        ["truck.brake.air.pressure"] = 118 - vehicle.Brake * 7,
-                        ["truck.oil.pressure"] = 27 + vehicle.EngineRpm * .02,
+                        ["truck.brake.air.pressure"] = 118 - brake * 7,
+                        ["truck.oil.pressure"] = 27 + engineRpm * .02,
                         ["truck.oil.temperature"] = 88 + phase / 15,
                         ["truck.water.temperature"] = 84 + phase / 15,
-                        ["truck.brake.temperature"] = 46 + vehicle.Brake * 25,
+                        ["truck.brake.temperature"] = 46 + brake * 25,
                         ["truck.battery.voltage"] = 27.4,
                         ["truck.dashboard.backlight"] = .65,
                         ["truck.oil.pressure.warning"] = false,

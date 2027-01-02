@@ -1,8 +1,10 @@
 # Application icon
 
-`scs-telemetry-hub.png` is the original image, created with the built-in
-image generation tool. `scs-telemetry-hub.ico` keeps the transparent
-background and includes sizes from 16 to 256 px for Windows.
+`scs-telemetry-hub.png` is based on the image created with the built-in
+image generation tool. The speedometer arc and needle use the dashboard
+accent `#FFAE00`. `scs-telemetry-hub.ico` keeps the transparent background
+and includes sizes from 16 to 256 px for Windows. The tray app and Windows
+installer both use this file.
 
 Prompt:
 

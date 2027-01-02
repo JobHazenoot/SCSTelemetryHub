@@ -1,4 +1,3 @@
-using System.Net.WebSockets;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -12,6 +11,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
 });
 builder.Services.AddSingleton<TelemetrySnapshotStore>();
+builder.Services.AddSingleton<TelemetryFrames>();
 if (builder.Configuration.GetValue<bool>("Telemetry:Demo"))
 {
     builder.Services.AddHostedService<DemoTelemetryService>();
@@ -26,6 +26,17 @@ if (builder.Configuration.GetValue<bool>("Telemetry:StopWithStdin"))
 }
 
 var app = builder.Build();
+
+app.Use(async (context, next) =>
+{
+    if (!DashboardRequest.HasLocalHost(context))
+    {
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        return;
+    }
+
+    await next(context);
+});
 
 if (Directory.Exists(app.Environment.WebRootPath))
 {
@@ -49,7 +60,7 @@ app.MapGet("/", () => Results.Ok(new
 }));
 
 app.MapGet("/dashboard.html", (HttpContext context) => Results.LocalRedirect(
-    "/dashboards/driving.html" + context.Request.QueryString));
+    "/dashboards/overview.html" + context.Request.QueryString));
 
 app.MapGet("/api/health", () => Results.Ok(new
 {
@@ -80,26 +91,18 @@ app.Map("/api/v1/stream", async context =>
         return;
     }
 
-    var store = context.RequestServices.GetRequiredService<TelemetrySnapshotStore>();
+    if (!DashboardRequest.HasSameOrigin(context.Request))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+
+    var frames = context.RequestServices.GetRequiredService<TelemetryFrames>();
     using var socket = await context.WebSockets.AcceptWebSocketAsync();
     using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
         context.RequestAborted, app.Lifetime.ApplicationStopping);
 
-    try
-    {
-        while (socket.State == WebSocketState.Open && !cancellation.IsCancellationRequested)
-        {
-            var payload = JsonSerializer.SerializeToUtf8Bytes(store.Current, JsonSerializerOptions.Web);
-            await socket.SendAsync(payload, WebSocketMessageType.Text, true, cancellation.Token);
-            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellation.Token);
-        }
-    }
-    catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
-    {
-    }
-    catch (WebSocketException) when (socket.State != WebSocketState.Open)
-    {
-    }
+    await TelemetryStream.RunAsync(socket, frames, cancellation.Token);
 });
 
 app.Run();

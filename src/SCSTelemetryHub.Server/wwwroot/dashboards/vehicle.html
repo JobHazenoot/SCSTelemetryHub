@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SCS Telemetry Hub · Vehicle overview</title>
+    <link rel="stylesheet" href="/assets/dashboards.css">
+    <link rel="stylesheet" href="/assets/overview.css">
+    <script type="module" src="/assets/overview.js"></script>
+</head>
+<body data-title="vehicleTitle" data-view="vehicle">
+    <div class="shell">
+        <header class="topbar">
+            <a class="page-link" href="/dashboards.html">← <span data-text="dashboards">Dashboards</span></a>
+            <div class="top-actions">
+                <span class="game-profile" id="profile"></span>
+                <div class="status" id="status" role="status"><span>Connecting…</span></div>
+            </div>
+        </header>
+        <main>
+            <h1 class="sr-only" data-text="vehicleOverview">Vehicle overview</h1>
+            <div class="detail-grid">
+                <div class="overview-column">
+                    <div data-panel="vehicle"></div>
+                    <div data-panel="tanks"></div>
+                    <div data-panel="axles"></div>
+                    <div data-panel="signals"></div>
+                </div>
+                <div class="overview-column">
+                    <div data-panel="systems"></div>
+                    <div data-panel="condition"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

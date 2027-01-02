@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SCS Telemetry Hub · Game events</title>
+    <link rel="stylesheet" href="/assets/dashboards.css">
+    <link rel="stylesheet" href="/assets/overview.css">
+    <script type="module" src="/assets/overview.js"></script>
+</head>
+<body data-title="eventsTitle" data-view="events">
+    <div class="shell events-shell">
+        <header class="topbar">
+            <a class="page-link" href="/dashboards.html">← <span data-text="dashboards">Dashboards</span></a>
+            <div class="top-actions">
+                <span class="game-profile" id="profile"></span>
+                <div class="status" id="status" role="status"><span>Connecting…</span></div>
+            </div>
+        </header>
+        <main>
+            <h1 class="sr-only" data-text="gameEvents">Game events</h1>
+            <div data-panel="events"></div>
+        </main>
+    </div>
+</body>
+</html>

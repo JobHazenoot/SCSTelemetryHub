@@ -8,5 +8,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/SCSTelemetryHub.Core.Tests/SCSTelemetryHub.Core.Tests.csproj" />
     <Project Path="tests/SCSTelemetryHub.Protocol.Tests/SCSTelemetryHub.Protocol.Tests.csproj" />
+    <Project Path="tests/SCSTelemetryHub.Server.Tests/SCSTelemetryHub.Server.Tests.csproj" />
   </Folder>
 </Solution>

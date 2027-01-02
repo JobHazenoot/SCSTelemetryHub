@@ -5,74 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SCS Telemetry Hub · Trip and job overview</title>
     <link rel="stylesheet" href="/assets/dashboards.css">
-    <link rel="stylesheet" href="/assets/examples.css">
-    <script type="module" src="/assets/trip.js"></script>
+    <link rel="stylesheet" href="/assets/overview.css">
+    <script type="module" src="/assets/overview.js"></script>
 </head>
-<body data-title="tripTitle">
-    <div class="shell trip-shell">
+<body data-title="tripTitle" data-view="trip">
+    <div class="shell">
         <header class="topbar">
-            <a class="brand" href="/dashboards.html">SCS Telemetry Hub</a>
+            <a class="page-link" href="/dashboards.html">← <span data-text="dashboards">Dashboards</span></a>
             <div class="top-actions">
-                <a class="page-link" href="/dashboards.html">← <span data-text="dashboards">Dashboards</span></a>
+                <span class="game-profile" id="profile"></span>
                 <div class="status" id="status" role="status"><span>Connecting…</span></div>
             </div>
         </header>
         <main>
-            <div class="page-head"><h1 data-text="trip">Trip and job overview</h1></div>
-            <div class="trip-grid">
-                <section class="panel trip-navigation">
-                    <div class="panel-heading"><h2 data-text="tripStatus">Trip status</h2><span id="profile" class="game-profile"></span></div>
-                    <div class="trip-target">
-                        <p class="measure-label" data-text="destination">Destination</p>
-                        <p class="destination" id="destination">—</p>
-                        <p class="company" id="destination-company" hidden></p>
-                    </div>
-                    <dl class="trip-details measure">
-                        <div><dt class="measure-label" data-text="distance">Distance left</dt><dd class="digits" id="distance">—</dd></div>
-                        <div><dt class="measure-label" data-text="travelTime">Time left</dt><dd class="digits" id="duration">—</dd></div>
-                        <div><dt class="measure-label" data-text="arrival">Estimated arrival (game time)</dt><dd class="digits" id="arrival">—</dd></div>
-                        <div><dt class="measure-label" data-text="gameTime">Game time</dt><dd class="digits" id="clock">—</dd></div>
-                    </dl>
-                    <dl class="route-deadline trip-details measure" id="deadline-detail" hidden>
-                        <div><dt class="measure-label" data-text="deadline">Delivery deadline (game time)</dt><dd class="digits" id="deadline">—</dd></div>
-                        <div><dt class="measure-label" data-text="timeToDeliver">Time to deliver</dt><dd class="digits" id="deadline-left">—</dd></div>
-                    </dl>
-                </section>
-                <div class="trip-secondary">
-                    <section class="panel trip-job">
-                        <div class="panel-heading">
-                            <h2 data-text="currentJob">Current job</h2>
-                            <span id="job-kind" class="game-profile"></span>
-                        </div>
-                        <p class="trip-empty" id="no-job" data-text="noJob">No active job</p>
-                        <div id="job-details" hidden>
-                            <dl class="job-summary measure">
-                                <div id="cargo-detail"><dt class="measure-label" data-text="cargo">Cargo</dt><dd id="cargo">—</dd></div>
-                                <div><dt class="measure-label" data-text="reward">Expected income</dt><dd class="digits" id="reward">—</dd></div>
-                            </dl>
-                            <dl class="trip-origin measure">
-                                <div>
-                                    <dt class="measure-label" data-text="origin">Departure</dt>
-                                    <dd id="origin">—</dd>
-                                    <dd class="company" id="origin-company" hidden></dd>
-                                </div>
-                            </dl>
-                            <dl class="trip-details measure">
-                                <div id="mass-detail"><dt class="measure-label" data-text="cargoMass">Cargo weight</dt><dd class="digits" id="mass">—</dd></div>
-                                <div id="damage-detail"><dt class="measure-label" data-text="cargoDamage">Cargo damage</dt><dd class="digits" id="damage">—</dd></div>
-                                <div id="stage-detail" hidden><dt class="measure-label" data-text="stage">Stage</dt><dd class="digits" id="stage">—</dd></div>
-                                <div><dt class="measure-label" data-text="plannedDistance">Planned distance</dt><dd class="digits" id="planned">—</dd></div>
-                            </dl>
-                        </div>
-                    </section>
-                    <section class="panel trip-vehicle">
-                        <div class="panel-heading"><h2 data-text="vehicle">Vehicle</h2></div>
-                        <dl class="trip-details measure">
-                            <div><dt class="measure-label" data-text="rest">Next rest</dt><dd class="digits" id="rest">—</dd></div>
-                            <div><dt class="measure-label" data-text="fuel">Fuel</dt><dd class="digits" id="fuel">—</dd></div>
-                            <div><dt class="measure-label" data-text="range">Range</dt><dd class="digits" id="range">—</dd></div>
-                        </dl>
-                    </section>
+            <h1 class="sr-only" data-text="trip">Trip and job overview</h1>
+            <div class="detail-grid">
+                <div class="overview-column">
+                    <div data-panel="route"></div>
+                    <div data-panel="tripFuel"></div>
+                </div>
+                <div class="overview-column">
+                    <div data-panel="job"></div>
                 </div>
             </div>
         </main>

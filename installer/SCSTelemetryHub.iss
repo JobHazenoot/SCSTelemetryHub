@@ -48,8 +48,22 @@ en.PluginSummary=Telemetry plugin status
 nl.PluginSummary=Status van de telemetrieplugin
 en.PluginFailure=The plugin check could not finish. Use the tray app to install plugins.
 nl.PluginFailure=De plugincontrole kon niet worden afgerond. Gebruik de tray-app om de plugins te installeren.
-en.CleanupWarning=One or more plugins could not be removed. Close ETS2 and ATS; if needed, remove scs-telemetry-hub.dll from the game's bin\win_x64\plugins folder.
-nl.CleanupWarning=Een of meer plugins konden niet worden verwijderd. Sluit ETS2 en ATS. Verwijder zo nodig scs-telemetry-hub.dll uit de map bin\win_x64\plugins van het spel.
+en.PluginInstalled=%1: plugin installed.
+nl.PluginInstalled=%1: plugin geïnstalleerd.
+en.PluginUpToDate=%1: plugin already up to date.
+nl.PluginUpToDate=%1: plugin is al bijgewerkt.
+en.PluginNotFound=%1: game not found. If installed elsewhere, choose its folder in the tray app.
+nl.PluginNotFound=%1: spel niet gevonden. Kies bij een afwijkende installatie de spelmap in de tray-app.
+en.PluginSkipped=%1: plugin not installed. Close the game and check that your Windows account can write to its folder. You can try again in the tray app.
+nl.PluginSkipped=%1: plugin niet geïnstalleerd. Sluit het spel en controleer of je Windows-account schrijfrechten heeft op de spelmap. Je kunt het opnieuw proberen in de tray-app.
+en.PluginElevated=%1: installer could not start plugin setup with standard Windows permissions. Open the tray app normally from the Start menu and install the plugin there.
+nl.PluginElevated=%1: de setup kon de plugininstallatie niet met gewone Windows-rechten starten. Open de tray-app normaal via het Startmenu en installeer de plugin daar.
+en.PluginConflict=%1: an existing plugin is managed outside this installation. Use the tray app to review and replace it.
+nl.PluginConflict=%1: een bestaande plugin wordt buiten deze installatie beheerd. Gebruik de tray-app om de vervanging te beoordelen en te bevestigen.
+en.CleanupWarning=One or more managed plugins could not be removed. Close ETS2 and ATS before removing managed plugins.
+nl.CleanupWarning=Een of meer beheerde plugins konden niet worden verwijderd. Sluit ETS2 en ATS voordat je de beheerde plugins verwijdert.
+en.AdminCleanup=For an all-users installation, use Help > Remove managed plugins in the tray app before uninstalling.
+nl.AdminCleanup=Gebruik bij een installatie voor alle gebruikers vóór het verwijderen de optie Help > Beheerde plugins verwijderen in de tray-app.
 en.StartupTask=Start the tray app and telemetry server when I sign in to Windows
 nl.StartupTask=Start de tray-app en telemetrieserver wanneer ik me aanmeld bij Windows
 en.CloseBeforeUninstall=Exit SCS Telemetry Hub from the system tray before uninstalling.
@@ -63,7 +77,7 @@ nl.FirewallWarning=De setup kon toegang vanaf je lokale netwerk niet instellen. 
 
 [Tasks]
 Name: "gameplugins"; Description: "{cm:PluginTask}"
-Name: "startup"; Description: "{cm:StartupTask}"; Flags: unchecked checkedonce
+Name: "startup"; Description: "{cm:StartupTask}"; Flags: unchecked
 Name: "firewall"; Description: "{cm:FirewallTask}"; Check: IsAdminInstallMode; Flags: unchecked
 
 [Files]
@@ -72,12 +86,116 @@ Source: "{#PayloadDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignorever
 [Icons]
 Name: "{autoprograms}\SCS Telemetry Hub"; Filename: "{app}\SCSTelemetryHub.Tray.exe"; WorkingDir: "{app}"
 
+[UninstallDelete]
+Type: files; Name: "{app}\setup-plugins.user"
+
 [Run]
-Filename: "{app}\SCSTelemetryHub.Tray.exe"; Description: "{cm:LaunchHub}"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent runasoriginaluser
+Filename: "{app}\SCSTelemetryHub.Tray.exe"; Description: "{cm:LaunchHub}"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: OfferManualLaunch
 
 [Code]
 const
   FirewallRuleName = 'SCS Telemetry Hub (Private LAN)';
+
+var
+  TrayWasRunning, ServerWasRunning, ServerWasDemo: Boolean;
+
+function GetCurrentProcessId: LongWord;
+  external 'GetCurrentProcessId@kernel32.dll stdcall';
+function ProcessIdToSessionId(ProcessId: LongWord; var SessionId: LongWord): LongBool;
+  external 'ProcessIdToSessionId@kernel32.dll stdcall';
+
+function StartupTaskSpecified: Boolean;
+var
+  I: Integer;
+  Argument, Tasks: String;
+begin
+  Result := True;
+  for I := 1 to ParamCount do
+  begin
+    Argument := Lowercase(ParamStr(I));
+    if Pos('/tasks=', Argument) = 1 then
+      Exit;
+    if Pos('/mergetasks=', Argument) = 1 then
+    begin
+      Tasks := ',' + Copy(Argument, Length('/mergetasks=') + 1, MaxInt) + ',';
+      if (Pos(',startup,', Tasks) > 0) or (Pos(',!startup,', Tasks) > 0) then
+        Exit;
+    end;
+  end;
+  Result := False;
+end;
+
+procedure InitializeWizard;
+var
+  ResultCode: Integer;
+begin
+  if StartupTaskSpecified then
+    Exit;
+  if not ExecAsOriginalUser(ExpandConstant('{sys}\reg.exe'),
+      'query "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "SCS Telemetry Hub"',
+      '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Log('Could not read the Windows startup setting for the original user.')
+  else if ResultCode = 0 then
+  begin
+    WizardSelectTasks('startup');
+    Log('Preselected Windows startup from the original user setting.');
+  end
+  else
+    WizardSelectTasks('!startup');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Locator, Services, Processes, Process, Path, CommandLine: Variant;
+  ServerArguments: String;
+  SessionId: LongWord;
+  I: Integer;
+begin
+  Result := '';
+  if not ProcessIdToSessionId(GetCurrentProcessId, SessionId) then
+    Exit;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Services := Locator.ConnectServer('.', 'root\cimv2');
+    Processes := Services.ExecQuery('SELECT ExecutablePath, CommandLine FROM Win32_Process WHERE SessionId=' +
+      IntToStr(SessionId) + ' AND (Name="SCSTelemetryHub.Tray.exe" OR Name="SCSTelemetryHub.Server.exe")');
+    for I := 0 to Processes.Count - 1 do
+    begin
+      Process := Processes.ItemIndex(I);
+      Path := Process.ExecutablePath;
+      if not VarIsNull(Path) and not VarIsEmpty(Path) then
+      begin
+        TrayWasRunning := TrayWasRunning or
+          (CompareText(Path, ExpandConstant('{app}\SCSTelemetryHub.Tray.exe')) = 0);
+        if CompareText(Path, ExpandConstant('{app}\server\SCSTelemetryHub.Server.exe')) = 0 then
+        begin
+          ServerWasRunning := True;
+          CommandLine := Process.CommandLine;
+          if not VarIsNull(CommandLine) and not VarIsEmpty(CommandLine) then
+          begin
+            ServerArguments := CommandLine;
+            ServerWasDemo := ServerWasDemo or
+              (Pos(' --telemetry:demo=true ', Lowercase(ServerArguments) + ' ') > 0);
+          end;
+        end;
+      end;
+    end;
+  except
+    Log('Could not detect running Hub processes: ' + GetExceptionMessage);
+  end;
+  Log('Processes before installation: tray=' + IntToStr(Ord(TrayWasRunning)) +
+    ', server=' + IntToStr(Ord(ServerWasRunning)) + ', demo=' + IntToStr(Ord(ServerWasDemo)));
+end;
+
+function StartServerAfterSetup: Boolean;
+begin
+  Result := ServerWasRunning or WizardIsTaskSelected('startup');
+end;
+
+function OfferManualLaunch: Boolean;
+begin
+  Result := not (TrayWasRunning or StartServerAfterSetup);
+end;
 
 function InitializeUninstall: Boolean;
 begin
@@ -142,27 +260,38 @@ begin
   end;
 end;
 
+function InstallGamePlugin(const GameName: String): String;
+var
+  ResultCode: Integer;
+begin
+  Result := CustomMessage('PluginFailure');
+  try
+    if ExecAsOriginalUser(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'),
+        '--setup-plugin ' + GameName, ExpandConstant('{app}'), SW_HIDE,
+        ewWaitUntilTerminated, ResultCode) then
+    begin
+      case ResultCode of
+        0: Result := FmtMessage(CustomMessage('PluginInstalled'), [GameName]);
+        1: Result := FmtMessage(CustomMessage('PluginUpToDate'), [GameName]);
+        2: Result := FmtMessage(CustomMessage('PluginNotFound'), [GameName]);
+        3: Result := FmtMessage(CustomMessage('PluginSkipped'), [GameName]);
+        4: Result := FmtMessage(CustomMessage('PluginElevated'), [GameName]);
+        5: Result := FmtMessage(CustomMessage('PluginConflict'), [GameName]);
+      end;
+    end;
+  except
+    Log(GetExceptionMessage);
+  end;
+  Log(Result);
+end;
+
 procedure InstallGamePlugins;
 var
-  ReportFile, Summary: String;
-  Lines: TArrayOfString;
-  I, ResultCode: Integer;
+  Summary: String;
 begin
-  ReportFile := ExpandConstant('{tmp}\plugins.txt');
-  if Exec(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'),
-      '--setup-plugins "' + ReportFile + '" ' + ActiveLanguage,
-      ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode)
-      and (ResultCode = 0) and LoadStringsFromFile(ReportFile, Lines) then
-  begin
-    Summary := CustomMessage('PluginSummary') + #13#10#13#10;
-    for I := 0 to GetArrayLength(Lines) - 1 do
-    begin
-      Summary := Summary + Lines[I] + #13#10;
-      Log(Lines[I]);
-    end;
-  end
-  else
-    Summary := CustomMessage('PluginFailure');
+  Summary := CustomMessage('PluginSummary') + #13#10#13#10;
+  Summary := Summary + InstallGamePlugin('ETS2') + #13#10;
+  Summary := Summary + InstallGamePlugin('ATS');
 
   if not WizardSilent then
     SuppressibleMsgBox(Summary, mbInformation, MB_OK, IDOK);
@@ -171,7 +300,23 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
+  Arguments: String;
 begin
+  if (CurStep = ssDone) and not OfferManualLaunch then
+  begin
+    if StartServerAfterSetup then
+    begin
+      if ServerWasDemo then
+        Arguments := '--resume-demo'
+      else
+        Arguments := '--start-with-windows';
+    end
+    else
+      Arguments := '--resume-tray';
+    if not ExecAsOriginalUser(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'), Arguments,
+      ExpandConstant('{app}'), SW_HIDE, ewNoWait, ResultCode) then
+      Log('Could not restart SCS Telemetry Hub (code ' + IntToStr(ResultCode) + ').');
+  end;
   if CurStep <> ssPostInstall then
     Exit;
   if IsAdminInstallMode and WizardIsTaskSelected('firewall') then
@@ -180,9 +325,12 @@ begin
     RemoveLanAccess;
 
   if WizardIsTaskSelected('startup') then
-    if not ExecAsOriginalUser(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'), '--enable-startup',
-      ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
-      ReportSetupWarning('StartupWarning');
+    Arguments := '--enable-startup'
+  else
+    Arguments := '--disable-startup';
+  if not ExecAsOriginalUser(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'), Arguments,
+    ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+    ReportSetupWarning('StartupWarning');
 
   if WizardIsTaskSelected('gameplugins') then
     InstallGamePlugins;
@@ -200,11 +348,11 @@ begin
       ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
     Log('Could not remove the Windows startup entry for the current account.');
 
-  if not FileExists(ExpandConstant('{app}\setup-plugins.json')) then
-    Exit;
-
-  if not Exec(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'), '--remove-setup-plugins',
+  { Inno Setup cannot run as the original user during an elevated uninstall. }
+  if IsAdminInstallMode then
+    ReportSetupWarning('AdminCleanup')
+  else if not Exec(ExpandConstant('{app}\SCSTelemetryHub.Tray.exe'), '--remove-setup-plugins',
       ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode)
       or (ResultCode <> 0) then
-    SuppressibleMsgBox(CustomMessage('CleanupWarning'), mbInformation, MB_OK, IDOK);
+    ReportSetupWarning('CleanupWarning');
 end;

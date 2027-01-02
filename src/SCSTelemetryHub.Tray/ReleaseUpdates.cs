@@ -10,6 +10,7 @@ internal sealed record AvailableUpdate(Version Version, Uri Download);
 internal static class ReleaseUpdates
 {
     private const string Repository = "JobHazenoot/SCSTelemetryHub";
+    public const string ReleasesPage = $"https://github.com/{Repository}/releases";
     private static readonly HttpClient Client = new()
     {
         Timeout = TimeSpan.FromSeconds(8),

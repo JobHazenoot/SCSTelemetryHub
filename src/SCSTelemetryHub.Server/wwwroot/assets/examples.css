@@ -1,8 +1,4 @@
 .phone-shell { max-width: 470px; }
-.phone-shell .page-head, .trip-shell .page-head { padding-top: 24px; }
-.phone-shell .topbar { gap: 8px; }
-.phone-shell .page-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
-.phone-shell h1 { font-size: clamp(1.25rem, 5vw, 1.65rem); }
 .phone-grid { display: grid; align-items: start; gap: 12px; }
 .phone-speedboard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, .42fr); align-items: center; padding: 18px 14px; gap: 12px; }
 .phone-speed { display: grid; justify-items: center; gap: 7px; color: var(--accent); }
@@ -15,33 +11,9 @@
 .phone-readouts dd { font-size: clamp(.95rem, 4vw, 1.24rem); }
 .phone-route .route-numbers { padding: 12px 16px; }
 
-.trip-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 14px; }
-.trip-secondary { display: grid; gap: 14px; }
-.trip-origin, .trip-target { padding: 16px 18px; }
-.job-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px; margin: 12px 12px 0; padding: 12px; border-radius: 6px; background: #10131685; }
-.job-summary dd { font-size: 1.15rem; }
-.job-summary #reward { color: var(--accent); }
-.trip-target .measure-label { margin: 0 0 5px; }
-.trip-target .destination { color: var(--accent); }
-.trip-grid .company { color: var(--muted); font-size: .88rem; font-weight: 400; margin: 4px 0 0; }
-.trip-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.trip-details > div { padding: 14px 18px; border-top: 1px solid var(--line); }
-.trip-vehicle .trip-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.trip-vehicle .trip-details > div { border-top: 0; }
-.route-deadline { background: #10131655; }
-.trip-details dd { font-size: clamp(1rem, 2.5vw, 1.35rem); }
-.trip-details dd[data-late="true"] { color: #ffaba2; }
-.trip-empty { color: var(--muted); padding: 20px 18px; margin: 0; }
-
-@media (max-width: 670px) {
-    .trip-grid { grid-template-columns: minmax(0, 1fr); }
-}
-
 @media (orientation: landscape) and (min-width: 520px) and (max-height: 540px) {
     .phone-shell { max-width: 900px; padding-bottom: 12px; }
     .phone-shell .topbar { min-height: 44px; padding-block: 0; }
-    .phone-shell .page-head { padding: 10px 0; }
-    .phone-shell h1 { font-size: 1.2rem; }
     .phone-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
     .phone-speedboard { padding-block: 10px; }
     .phone-speed .speed-value { font-size: clamp(3.2rem, 18vh, 5rem); }

@@ -16,20 +16,23 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 11.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
       - run: dotnet restore SCSTelemetryHub.slnx
       - run: dotnet build SCSTelemetryHub.slnx --configuration Release --no-restore
       - run: dotnet test SCSTelemetryHub.slnx --configuration Release --no-build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/dashboard/package-lock.json
+      - run: npm ci
+        working-directory: tests/dashboard
+      - run: npx playwright-core install chromium
+        working-directory: tests/dashboard
+      - run: npm test
+        working-directory: tests/dashboard
 
-  native:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Fetch official SCS Telemetry SDK 1.17
-        shell: pwsh
-        run: |
-          $archive = Join-Path $env:RUNNER_TEMP scs_sdk_1_17.zip
-          Invoke-WebRequest https://download.eurotrucksimulator2.com/scs_sdk_1_17.zip -OutFile $archive
-          Expand-Archive $archive external/scs-sdk
-      - run: cmake -S . -B out/build/ci -A x64
-      - run: cmake --build out/build/ci --config Release
+  setup:
+    uses: ./.github/workflows/windows-setup-build.yml

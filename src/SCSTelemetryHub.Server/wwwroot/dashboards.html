@@ -9,15 +9,11 @@
 </head>
 <body data-title="chooserTitle">
     <div class="shell">
-        <header class="topbar">
-            <a class="brand" href="/dashboards.html">SCS Telemetry Hub</a>
+        <header class="topbar chooser-topbar">
             <div class="status" id="status" role="status"><span>Connecting…</span></div>
         </header>
         <main>
-            <div class="page-head">
-                <h1 data-text="choose">Choose a dashboard</h1>
-                <p data-text="chooseHelp">Open a different view on each screen. All views share the same live session.</p>
-            </div>
+            <h1 class="sr-only" data-text="choose">Choose a dashboard</h1>
             <details class="panel share" id="share">
                 <summary data-text="share">Open on another device</summary>
                 <div class="share-body">
@@ -31,20 +27,20 @@
                 </div>
             </details>
             <div class="card-grid">
-                <a class="panel choice" href="/dashboards/driving.html">
-                    <img class="choice-preview" data-preview="driving" src="/assets/previews/driving.en.webp" alt="">
-                    <div class="choice-content">
-                        <div class="choice-title"><h2 data-text="driving">Driving dashboard</h2><span data-text="recommended">Default</span></div>
-                        <p data-text="drivingText">Speed, gear and vehicle status alongside your route and fuel.</p>
-                        <span class="choice-action" data-text="openDriving">Open driving dashboard</span>
-                    </div>
-                </a>
                 <a class="panel choice" href="/dashboards/overview.html">
                     <img class="choice-preview" data-preview="overview" src="/assets/previews/overview.en.webp" alt="">
                     <div class="choice-content">
-                        <h2 data-text="overview">Telemetry overview</h2>
+                        <div class="choice-title"><h2 data-text="overview">Telemetry overview</h2><span data-text="recommended">Default</span></div>
                         <p data-text="overviewText">Driving, route, job and vehicle data in one view for a second monitor.</p>
                         <span class="choice-action" data-text="openOverview">Open telemetry overview</span>
+                    </div>
+                </a>
+                <a class="panel choice" href="/dashboards/driving.html">
+                    <img class="choice-preview" data-preview="driving" src="/assets/previews/driving.en.webp" alt="">
+                    <div class="choice-content">
+                        <h2 data-text="driving">Driving dashboard</h2>
+                        <p data-text="drivingText">Speed, gear and vehicle status alongside your route and fuel.</p>
+                        <span class="choice-action" data-text="openDriving">Open driving dashboard</span>
                     </div>
                 </a>
                 <a class="panel choice" href="/dashboards/phone.html">
@@ -61,6 +57,22 @@
                         <h2 data-text="trip">Trip and job overview</h2>
                         <p data-text="tripText">Route distance, time remaining and current job details side by side for a tablet.</p>
                         <span class="choice-action" data-text="openTrip">Open trip overview</span>
+                    </div>
+                </a>
+                <a class="panel choice" href="/dashboards/vehicle.html">
+                    <img class="choice-preview" data-preview="vehicle" src="/assets/previews/vehicle.en.webp" alt="">
+                    <div class="choice-content">
+                        <h2 data-text="vehicleOverview">Vehicle overview</h2>
+                        <p data-text="vehicleOverviewText">Vehicle details, tanks, axles, systems, wear and damage.</p>
+                        <span class="choice-action" data-text="openVehicle">Open vehicle overview</span>
+                    </div>
+                </a>
+                <a class="panel choice" href="/dashboards/events.html">
+                    <img class="choice-preview" data-preview="events" src="/assets/previews/events.en.webp" alt="">
+                    <div class="choice-content">
+                        <h2 data-text="gameEvents">Game events</h2>
+                        <p data-text="gameEventsText">The ten most recent events, including deliveries, fines and ferry trips.</p>
+                        <span class="choice-action" data-text="openEvents">Open game events</span>
                     </div>
                 </a>
             </div>

@@ -7,7 +7,7 @@ using static SCSTelemetryHub.Tray.UiLanguage;
 
 namespace SCSTelemetryHub.Tray;
 
-internal sealed class HubTray : ApplicationContext
+internal sealed partial class HubTray : ApplicationContext
 {
     private readonly ServerProcess _server = new();
     private readonly Dictionary<int, string> _overrides = GameSupport.LoadOverrides();
@@ -16,8 +16,8 @@ internal sealed class HubTray : ApplicationContext
     {
         Text = "SCS Telemetry Hub",
         StartPosition = FormStartPosition.CenterScreen,
-        ClientSize = new Size(565, 355),
-        MinimumSize = new Size(510, 365),
+        ClientSize = new Size(660, 680),
+        MinimumSize = new Size(530, 380),
         AutoScaleMode = AutoScaleMode.Dpi
     };
     private readonly NotifyIcon _icon;
@@ -25,10 +25,12 @@ internal sealed class HubTray : ApplicationContext
     private readonly ContextMenuStrip _menu = new();
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 2000 };
     private readonly Label _serverStatus = new() { AutoSize = true, Text = T("CheckingServer") };
-    private readonly CheckBox _demo = new() { AutoSize = true, Text = T("DemoMode") };
-    private readonly CheckBox _startup = new() { AutoSize = true, AutoCheck = false, Text = T("StartWithWindows") };
-    private readonly Button _start = new() { AutoSize = true, Text = T("StartServer") };
-    private readonly Button _stop = new() { AutoSize = true, Text = T("StopServer"), Enabled = false };
+    private readonly CheckBox _demo = new() { AutoSize = true, Text = T("DemoMode"), FlatStyle = FlatStyle.System };
+    private readonly CheckBox _startup = new() { AutoSize = true, AutoCheck = false, Text = T("StartWithWindows"), FlatStyle = FlatStyle.System };
+    private readonly CheckBox _diagnostics = new() { AutoSize = true, AutoCheck = false,
+        Text = T("EnableDiagnostics"), FlatStyle = FlatStyle.System, Checked = DiagnosticsSettings.Enabled };
+    private readonly Button _start = ActionButton(T("StartServer"));
+    private readonly Button _stop = ActionButton(T("StopServer"));
     private readonly ToolStripMenuItem _menuStart = new(T("StartServer"));
     private readonly ToolStripMenuItem _menuStop = new(T("StopServer")) { Enabled = false };
     private readonly ToolStripMenuItem _checkUpdates = new(T("CheckUpdates"));
@@ -40,21 +42,29 @@ internal sealed class HubTray : ApplicationContext
     private bool _exiting;
     private Task? _serverStop;
 
-    public HubTray(bool startWithWindows)
+    public HubTray(bool startServer, bool startHidden, bool startDemo = false)
     {
+        _demo.Checked = startDemo;
         using var iconStream = typeof(HubTray).Assembly.GetManifestResourceStream("SCSTelemetryHub.Tray.Icon")
             ?? throw new InvalidOperationException("The application icon is missing.");
-        _appIcon = new Icon(iconStream, SystemInformation.SmallIconSize);
+        _appIcon = new Icon(iconStream);
         _window.Icon = _appIcon;
         BuildWindow();
-        _menu.Items.Add(T("ShowStatus"), null, (_, _) => ShowWindow());
+        var showStatus = _menu.Items.Add(T("ShowStatus"), null, (_, _) => ShowWindow());
         _menu.Items.Add(T("OpenDashboard"), null, (_, _) => OpenDashboard());
+        var gamesMenu = new ToolStripMenuItem(T("Games"));
+        foreach (var game in Game.All) gamesMenu.DropDownItems.Add(_games[game.Id].MenuLaunch);
+        _menu.Items.Add(gamesMenu);
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.AddRange([_menuStart, _menuStop]);
         _menu.Items.Add(CreateLanguageMenu());
         _menu.Items.AddRange([_checkUpdates, _downloadUpdate]);
         _checkUpdates.Click += async (_, _) => await CheckUpdatesAsync(interactive: true);
         _downloadUpdate.Click += (_, _) => OpenUpdate();
+        var help = new ToolStripMenuItem(T("Help"));
+        help.DropDownItems.Add(T("GitHubReleases"), null, (_, _) => OpenReleases());
+        help.DropDownItems.Add(T("RemoveManagedPlugins"), null, (_, _) => RemoveManagedPlugins());
+        _menu.Items.Add(help);
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(T("Exit"), null, async (_, _) => await QuitAsync());
         _menuStart.Click += (_, _) => StartServer();
@@ -66,7 +76,11 @@ internal sealed class HubTray : ApplicationContext
             ContextMenuStrip = _menu,
             Visible = true
         };
-        _icon.DoubleClick += (_, _) => ShowWindow();
+        _icon.MouseDoubleClick += (_, eventArgs) =>
+        {
+            if (eventArgs.Button == MouseButtons.Left)
+                showStatus.PerformClick();
+        };
         _icon.BalloonTipClicked += (_, _) => OpenUpdate();
         _window.SessionEnding += async () => await QuitAsync(unattended: true);
         _ = _window.Handle; // Restart Manager also needs a window when the tray starts hidden.
@@ -76,17 +90,23 @@ internal sealed class HubTray : ApplicationContext
         _timer.Start();
         Application.Idle += CheckUpdatesAtStartup;
         ShowAction(() => _startup.Checked = WindowsStartup.IsEnabled());
-        if (startWithWindows)
-            Application.Idle += StartAtSignIn;
-        else
+        if (startServer)
+            Application.Idle += StartWhenReady;
+        if (!startHidden)
             ShowWindow();
     }
 
-    private void StartAtSignIn(object? sender, EventArgs e)
+    private void StartWhenReady(object? sender, EventArgs e)
     {
-        Application.Idle -= StartAtSignIn;
+        Application.Idle -= StartWhenReady;
         StartServer();
     }
+
+    private void OpenDiagnosticsFolder() => ShowAction(() =>
+    {
+        Directory.CreateDirectory(DiagnosticsSettings.LogFolder);
+        Process.Start(new ProcessStartInfo(DiagnosticsSettings.LogFolder) { UseShellExecute = true })?.Dispose();
+    });
 
     private async void CheckUpdatesAtStartup(object? sender, EventArgs e)
     {
@@ -138,6 +158,9 @@ internal sealed class HubTray : ApplicationContext
                 { UseShellExecute = true })?.Dispose());
     }
 
+    private void OpenReleases() => ShowAction(() => Process.Start(
+        new ProcessStartInfo(ReleaseUpdates.ReleasesPage) { UseShellExecute = true })?.Dispose());
+
     private ToolStripMenuItem CreateLanguageMenu()
     {
         var menu = new ToolStripMenuItem(T("Language"));
@@ -165,78 +188,6 @@ internal sealed class HubTray : ApplicationContext
         }
     }
 
-    private void BuildWindow()
-    {
-        var layout = new TableLayoutPanel
-        {
-            AutoScroll = true,
-            Dock = DockStyle.Fill,
-            Padding = new Padding(14),
-            ColumnCount = 1
-        };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        _window.Controls.Add(layout);
-
-        var title = new Label
-        {
-            AutoSize = true,
-            Text = "SCS Telemetry Hub",
-            Font = new Font(_window.Font.FontFamily, 15, FontStyle.Bold)
-        };
-        layout.Controls.Add(title);
-        layout.Controls.Add(_serverStatus);
-        _start.Click += (_, _) => StartServer();
-        _stop.Click += async (_, _) => await StopServerAsync();
-        var open = new Button { AutoSize = true, Text = T("OpenDashboard") };
-        open.Click += (_, _) => OpenDashboard();
-        var copy = new Button { AutoSize = true, Text = T("CopyUrl") };
-        copy.Click += (_, _) => ShowAction(() => Clipboard.SetText(ServerProcess.DashboardUrl));
-        layout.Controls.Add(ButtonRow(_start, _stop, open, copy));
-        layout.Controls.Add(_demo);
-        _startup.Click += (_, _) => ShowAction(() =>
-        {
-            bool enabled = !_startup.Checked;
-            WindowsStartup.SetEnabled(enabled);
-            _startup.Checked = enabled;
-        });
-        layout.Controls.Add(_startup);
-
-        foreach (var game in Game.All)
-        {
-            var status = new Label { AutoSize = true };
-            var path = new Label { AutoEllipsis = true, Dock = DockStyle.Fill, Height = 20 };
-            var install = new Button { AutoSize = true, Text = T("InstallPlugin") };
-            install.Click += (_, _) => InstallPlugin(game);
-            var browse = new Button { AutoSize = true, Text = T("Browse") };
-            browse.Click += (_, _) => ChooseDirectory(game);
-            _games.Add(game.Id, new GameRow(status, path, install));
-            layout.Controls.Add(new Label { AutoSize = true, Text = game.Name, Margin = new Padding(3, 10, 3, 1) });
-            layout.Controls.Add(status);
-            layout.Controls.Add(path);
-            layout.Controls.Add(ButtonRow(install, browse));
-        }
-
-        _window.FormClosing += (_, e) =>
-        {
-            if (e.CloseReason != CloseReason.UserClosing || _exiting) return;
-            e.Cancel = true;
-            _window.Hide();
-        };
-    }
-
-    private static FlowLayoutPanel ButtonRow(params Control[] controls)
-    {
-        var row = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Margin = Padding.Empty
-        };
-        row.Controls.AddRange(controls);
-        return row;
-    }
-
     private void ShowWindow()
     {
         _window.Show();
@@ -249,8 +200,22 @@ internal sealed class HubTray : ApplicationContext
     {
         foreach (var game in Game.All)
         {
+            var row = _games[game.Id];
             _overrides.TryGetValue(game.Id, out string? chosen);
-            _games[game.Id].Directory = game.IsInstalledAt(chosen) ? chosen : GameSupport.Detect(game);
+            string? steamDirectory = GameSupport.Detect(game);
+            string? directory = game.IsInstalledAt(chosen) ? chosen : steamDirectory;
+            row.UseSteam = directory is not null && steamDirectory is not null &&
+                string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)),
+                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(steamDirectory)), StringComparison.OrdinalIgnoreCase);
+            if (row.Directory != directory || row.Icon.Image is null)
+            {
+                var previous = row.Icon.Image;
+                row.Icon.Image = row.MenuLaunch.Image = GameSupport.ReadGameIcon(game, directory) ?? SystemIcons.Application.ToBitmap();
+                previous?.Dispose();
+            }
+            row.Directory = directory;
+            row.Path.Text = directory is null ? T("UnknownFolder") : Path.GetFullPath(directory);
+            _toolTip.SetToolTip(row.Path, row.Path.Text);
         }
         RenderStatus();
     }
@@ -281,10 +246,45 @@ internal sealed class HubTray : ApplicationContext
         if (_games[game.Id].Directory is not { } directory) return;
         ShowAction(() =>
         {
-            bool installed = GameSupport.Install(game, directory);
+            bool installed;
+            try { installed = SetupPlugins.Install(game, directory); }
+            catch (SetupPlugins.PluginConflictException)
+            {
+                if (MessageBox.Show(_window, T("ReplaceExistingPlugin", game.ShortName), "SCS Telemetry Hub",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                    return;
+                installed = SetupPlugins.Install(game, directory, replaceExisting: true);
+            }
             ShowMessage(installed
                 ? T("PluginInstalled", game.ShortName)
                 : T("PluginUpToDate", game.ShortName));
+        });
+        RenderStatus();
+    }
+
+    private void RemoveManagedPlugins()
+    {
+        if (MessageBox.Show(_window, T("ConfirmRemovePlugins"), "SCS Telemetry Hub",
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            return;
+
+        ShowAction(() =>
+        {
+            if (!GameSupport.CanManagePlugins())
+                throw new InvalidOperationException(T("PluginNeedsStandardUser"));
+            ShowMessage(T(SetupPlugins.Remove() == 0 ? "ManagedPluginsRemoved" : "ManagedPluginsNotRemoved"));
+        });
+        RenderStatus();
+    }
+
+    private void LaunchGame(Game game)
+    {
+        var row = _games[game.Id];
+        if (_exiting || row.Directory is not { } directory || row.LaunchUntil > Environment.TickCount64 || game.IsRunning()) return;
+        ShowAction(() =>
+        {
+            Process.Start(GameSupport.GameStartInfo(game, directory, row.UseSteam))?.Dispose();
+            row.LaunchUntil = Environment.TickCount64 + 8000;
         });
         RenderStatus();
     }
@@ -353,15 +353,18 @@ internal sealed class HubTray : ApplicationContext
         foreach (var game in Game.All)
         {
             var row = _games[game.Id];
+            bool running = game.IsRunning();
+            if (running) row.LaunchUntil = 0;
+            bool launching = row.LaunchUntil > Environment.TickCount64;
             bool installed = row.Directory is { } directory && GameSupport.HasPlugin(game, directory);
-            row.Path.Text = row.Directory ?? T("UnknownFolder");
+            row.Launch.Enabled = row.MenuLaunch.Enabled = row.Directory is not null && !running && !launching;
             row.Install.Enabled = row.Directory is not null;
             row.Install.Text = installed ? T("UpdatePlugin") : T("InstallPlugin");
-            row.Status.Text = DescribeGame(game, row.Directory, installed);
+            row.Status.Text = launching ? T("LaunchingGame", game.ShortName) : DescribeGame(game, row.Directory, installed, running);
         }
     }
 
-    private string DescribeGame(Game game, string? directory, bool installed)
+    private string DescribeGame(Game game, string? directory, bool installed, bool running)
     {
         if (_snapshot is { Connected: true, Simulated: false } sample && sample.Game == game.Id)
         {
@@ -372,7 +375,7 @@ internal sealed class HubTray : ApplicationContext
 
         if (directory is null) return T("GameNotFound");
         if (!installed) return T("MissingPlugin");
-        if (!game.IsRunning()) return T("GameClosed");
+        if (!running) return T("GameClosed");
         if (_snapshot is null) return T("GameWithoutServer");
         if (_snapshot.Simulated) return T("GameWithDemo");
         return T("GameWithoutTelemetry");
@@ -428,12 +431,17 @@ internal sealed class HubTray : ApplicationContext
     {
         if (disposing)
         {
-            Application.Idle -= StartAtSignIn;
+            Application.Idle -= StartWhenReady;
             Application.Idle -= CheckUpdatesAtStartup;
             _timer.Dispose();
             _icon.Dispose();
+            _toolTip.Dispose();
+            foreach (var row in _games.Values) row.Icon.Image?.Dispose();
             _menu.Dispose();
             _window.Dispose();
+            _headerImage?.Dispose();
+            _titleFont?.Dispose();
+            _headingFont?.Dispose();
             _appIcon.Dispose();
             _server.Dispose();
         }
@@ -457,8 +465,10 @@ internal sealed class HubTray : ApplicationContext
         }
     }
 
-    private sealed record GameRow(Label Status, Label Path, Button Install)
+    private sealed record GameRow(Label Status, Label Path, Button Install, Button Launch, ToolStripMenuItem MenuLaunch, PictureBox Icon)
     {
         public string? Directory { get; set; }
+        public bool UseSteam { get; set; }
+        public long LaunchUntil { get; set; }
     }
 }

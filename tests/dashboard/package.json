@@ -1,0 +1,6 @@
+{
+  "name": "scs-telemetry-hub-dashboard-tests",
+  "private": true,
+  "scripts": { "test": "node --test dashboard.test.mjs" },
+  "devDependencies": { "playwright-core": "1.56.1" }
+}

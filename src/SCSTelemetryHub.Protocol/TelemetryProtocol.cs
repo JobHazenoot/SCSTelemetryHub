@@ -6,7 +6,7 @@ public static class TelemetryProtocol
 {
     public const uint Magic = 0x53435448; // "SCTH"
     public const ushort MajorVersion = 1;
-    public const ushort MinorVersion = 1;
+    public const ushort MinorVersion = 2;
     public const string WindowsMappingName = @"Local\SCSTelemetryHub.v1";
     public const string Ets2MappingName = WindowsMappingName + ".ets2";
     public const string AtsMappingName = WindowsMappingName + ".ats";
@@ -28,7 +28,8 @@ public enum TelemetryCapabilities : ulong
     Job = 1UL << 4,
     GameplayEvents = 1UL << 5,
     InputDevices = 1UL << 6,
-    SdkOutput = 1UL << 7
+    SdkOutput = 1UL << 7,
+    VehicleFieldAvailability = 1UL << 8
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
@@ -50,7 +51,16 @@ public enum SnapshotFlags : uint
     Paused = 1U << 0,
     VehiclePresent = 1U << 1,
     LeftIndicator = 1U << 2,
-    RightIndicator = 1U << 3
+    RightIndicator = 1U << 3,
+    SpeedKnown = 1U << 4,
+    RpmKnown = 1U << 5,
+    GearKnown = 1U << 6,
+    FuelKnown = 1U << 7,
+    SteeringKnown = 1U << 8,
+    ThrottleKnown = 1U << 9,
+    BrakeKnown = 1U << 10,
+    LeftIndicatorKnown = 1U << 11,
+    RightIndicatorKnown = 1U << 12
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 8)]

@@ -1,5 +1,6 @@
 #include "telemetry_shared.hpp"
 #include "sdk_output.hpp"
+#include "diagnostics.hpp"
 
 #include <Windows.h>
 #include <scssdk_telemetry.h>
@@ -23,16 +24,20 @@ telemetry_snapshot current{};
 std::uint64_t sequence = 0;
 ULONGLONG last_publish = 0;
 
-float channel_float(const char* name)
+float channel_float(const char* name, snapshot_flags known)
 {
     const auto value = sdk_output::channel(name);
-    return value ? value->value_float.value : 0;
+    if (!value || value->type != SCS_VALUE_TYPE_float || !std::isfinite(value->value_float.value)) return 0;
+    current.flags |= known;
+    return value->value_float.value;
 }
 
-bool channel_bool(const char* name)
+void channel_bool(const char* name, snapshot_flags known, snapshot_flags enabled)
 {
     const auto value = sdk_output::channel(name);
-    return value && value->value_bool.value;
+    if (!value || value->type != SCS_VALUE_TYPE_bool) return;
+    current.flags |= known;
+    if (value->value_bool.value) current.flags |= enabled;
 }
 
 void close_mapping()
@@ -68,17 +73,19 @@ void publish()
 
     const auto& json = sdk_output::serialize();
     const bool json_fits = json.size() <= sdk_json_capacity;
-    current.speed_mps = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_speed);
-    current.engine_rpm = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_engine_rpm);
+    current.flags &= paused | vehicle_present;
+    current.speed_mps = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_speed, speed_known);
+    current.engine_rpm = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_engine_rpm, rpm_known);
     const auto gear = sdk_output::channel(SCS_TELEMETRY_TRUCK_CHANNEL_engine_gear);
-    current.gear = gear ? gear->value_s32.value : 0;
-    current.fuel_liters = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_fuel);
-    current.steering = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_input_steering);
-    current.throttle = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_input_throttle);
-    current.brake = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_input_brake);
-    current.flags &= ~(left_indicator | right_indicator);
-    if (channel_bool(SCS_TELEMETRY_TRUCK_CHANNEL_light_lblinker)) current.flags |= left_indicator;
-    if (channel_bool(SCS_TELEMETRY_TRUCK_CHANNEL_light_rblinker)) current.flags |= right_indicator;
+    const bool gear_available = gear && gear->type == SCS_VALUE_TYPE_s32;
+    current.gear = gear_available ? gear->value_s32.value : 0;
+    if (gear_available) current.flags |= gear_known;
+    current.fuel_liters = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_fuel, fuel_known);
+    current.steering = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_input_steering, steering_known);
+    current.throttle = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_input_throttle, throttle_known);
+    current.brake = channel_float(SCS_TELEMETRY_TRUCK_CHANNEL_input_brake, brake_known);
+    channel_bool(SCS_TELEMETRY_TRUCK_CHANNEL_light_lblinker, left_indicator_known, left_indicator);
+    channel_bool(SCS_TELEMETRY_TRUCK_CHANNEL_light_rblinker, right_indicator_known, right_indicator);
 
     // Drop this frame if the server is copying the previous one.
     const DWORD wait = WaitForSingleObject(snapshot_mutex, 0);
@@ -94,7 +101,8 @@ void publish()
         static_cast<std::uint32_t>(sizeof(telemetry_snapshot)), ++sequence,
         static_cast<std::int64_t>(ticks / 10 - unix_epoch_microseconds),
         static_cast<telemetry_capabilities>(static_cast<std::uint64_t>(telemetry_capabilities::vehicle)
-            | static_cast<std::uint64_t>(telemetry_capabilities::sdk_output))};
+            | static_cast<std::uint64_t>(telemetry_capabilities::sdk_output)
+            | static_cast<std::uint64_t>(telemetry_capabilities::vehicle_field_availability))};
     shared->snapshot = current;
     shared->sdk_json_size = json_fits ? static_cast<std::uint32_t>(json.size()) : 0;
     if (json_fits) std::memcpy(shared->sdk_json, json.data(), json.size());
@@ -193,7 +201,24 @@ SCSAPI_RESULT scs_telemetry_init(scs_u32_t version, const scs_telemetry_init_par
         return SCS_RESULT_generic_error;
     }
 
-    sdk_output::initialize(version, sdk);
+    sdk_output::initialize(version, is_ets2 ? SCS_TELEMETRY_EUT2_GAME_VERSION_CURRENT
+        : SCS_TELEMETRY_ATS_GAME_VERSION_CURRENT, sdk);
+    try
+    {
+        std::wstring local_app_data(GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0), L'\0');
+        const auto length = GetEnvironmentVariableW(L"LOCALAPPDATA",
+            local_app_data.data(), static_cast<DWORD>(local_app_data.size()));
+        if (length && length < local_app_data.size())
+        {
+            local_app_data.resize(length);
+            diagnostics::start(std::filesystem::path(local_app_data) / L"SCSTelemetryHub", is_ets2,
+                sdk_output::session_metadata());
+        }
+    }
+    catch (...)
+    {
+        sdk.common.log(SCS_LOG_TYPE_warning, "[SCS Telemetry Hub] Could not start the diagnostics worker.");
+    }
 
     sdk.common.log(SCS_LOG_TYPE_message, "[SCS Telemetry Hub] Live telemetry enabled.");
     return SCS_RESULT_ok;
@@ -206,5 +231,6 @@ catch (...)
 
 SCSAPI_VOID scs_telemetry_shutdown()
 {
+    diagnostics::stop();
     close_mapping();
 }

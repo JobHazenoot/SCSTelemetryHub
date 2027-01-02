@@ -45,21 +45,26 @@ export function renderSignal(indicator, value, labels, label) {
     }
 }
 
+export function formatGear(gear, number) {
+    if (!Number.isInteger(gear)) return number(NaN);
+    return gear === 0 ? 'N' : gear < 0 ? 'R' + number(-gear) : number(gear);
+}
+
 export function renderInstruments(fields, sample, labels, number) {
     const { game, speed, limit, speedUnit, gear, rpm, rpmLimit, left, right } = sample;
     write(fields.speed, number(speed));
     write(fields['speed-unit'], speedUnit);
     renderSpeedLimit(fields, limit, speedUnit, number, game);
     fields.speed.dataset.over = String(speed > limit + 1);
-    write(fields.gear, gear === 0 ? 'N' : gear < 0 ? 'R' + number(-gear) : number(gear));
+    write(fields.gear, formatGear(gear, number));
     renderSignal(fields.left, left, labels, labels.left);
     renderSignal(fields.right, right, labels, labels.right);
 
-    const maximum = Number.isFinite(rpmLimit) && rpmLimit > 0 ? rpmLimit : 2500;
+    const knownLimit = Number.isFinite(rpmLimit) && rpmLimit > 0;
     const available = Number.isFinite(rpm);
-    const position = available ? Math.min(1, Math.max(0, rpm / maximum)) : 0;
+    const position = available && knownLimit ? Math.min(1, Math.max(0, rpm / rpmLimit)) : 0;
     fields.gauge.style.setProperty('--angle', `${260 * position}deg`);
-    fields.gauge.dataset.available = String(available);
+    fields.gauge.dataset.available = String(available && knownLimit);
     write(fields.rpm, available ? number(rpm) + ' rpm' : '—');
-    write(fields['rpm-limit'], number(maximum));
+    write(fields['rpm-limit'], number(knownLimit ? rpmLimit : NaN));
 }

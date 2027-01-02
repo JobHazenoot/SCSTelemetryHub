@@ -76,10 +76,11 @@ cmake --build --preset windows-x64-release
 
 Close ETS2 and ATS before installing. The English/Dutch setup installs the
 tray app, the dashboard server and their .NET 10 runtimes. It adds a Start Menu
-shortcut and installs the plugin in detected Steam games when the game folders
-are writable. The installer reports the result separately for each game. A game
-still running, an alternate location or a protected folder can be handled
-afterward through the tray app. For a new installation, setup defaults to
+shortcut and installs the plugin in detected Steam games with the permissions
+of the account that started setup. The installer reports the result separately
+for each game. If setup was started from an elevated process, open the tray app
+normally from the Start menu to install the plugins. Game folders must be
+writable by that Windows account. For a new installation, setup defaults to
 **Install for all users** under Program Files and requests administrator
 approval. Choose **Install for me only** to install under
 `%LOCALAPPDATA%\Programs` without administrator approval. When updating an
@@ -88,8 +89,9 @@ existing installation, setup uses its current install mode.
 Two optional setup tasks are available:
 
 - **Start the tray app and telemetry server when I sign in to Windows** enables startup
-  for your Windows account. The tray app starts in the background and starts
-  the server in live mode. You can change this setting in the tray app.
+  for your Windows account. Setup reads your current preference when updating.
+  The tray app starts in the background and starts the server in live mode.
+  You can change this setting in the tray app.
 - **Allow dashboards from other devices on my private local network** is
   available in the all-users installation. It enables network listening and
   creates an inbound Windows Firewall rule for the server executable on
@@ -98,8 +100,10 @@ Two optional setup tasks are available:
   run setup again. The uninstaller removes the setup's firewall rule.
 
 When updating, setup can close the installed tray app and server to replace
-their files. On the final page, select **Open SCS Telemetry Hub** to reopen
-the tray app.
+their files, then restart what was running. If Windows startup is enabled,
+setup starts both automatically. Otherwise, when neither was running, you can
+select **Open SCS Telemetry Hub** on the final page to open the tray app.
+An upgrade also preserves demo mode when the running server was using it.
 
 The tray app checks GitHub Releases when it starts. Use **Check for updates…**
 in its tray menu to check manually. When a newer installer is available,
@@ -112,9 +116,13 @@ and install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run:
 ./installer/Build-Setup.ps1
 ```
 
-The installer is written to `out/setup`. The uninstaller removes the app and
-plugins originally installed by setup whose files still match. Game files and
-tray settings are preserved.
+The installer is written to `out/setup`. Setup and the tray app share a
+per-user record of the plugins they install. If a game already has a
+different unmanaged copy, use the tray app to review and confirm replacement.
+For an all-users installation, close both games and use **Help →
+Remove managed plugins** in the tray app before uninstalling. A per-user
+uninstall attempts the same cleanup automatically. Cleanup checks that files
+still match the versions installed by SCS Telemetry Hub.
 
 Pushing a stable version tag such as `v0.1.5` runs the **Windows setup** workflow.
 GitHub Actions uses the tag as the installer version and attaches the Windows
@@ -132,8 +140,10 @@ Visual Studio. The build places the server and dashboard alongside the tray app.
 
 - Use **Start server** and **Stop server** to control the local server.
   Select **Start in demo mode** before starting to test without a game.
-- Use **Open dashboard** to open the dashboard picker in your default browser.
-  **Copy URL** copies the picker address.
+- Use **Open dashboard** to open the Telemetry Overview in your default browser.
+  The dashboard chooser lists the other views. When LAN access is enabled, it
+  prioritizes addresses on network adapters with a gateway for use on phones
+  and tablets.
 - The status window shows the detected ETS2 and ATS folders and whether
   each game is providing telemetry. Use **Choose folder…** for a manual override.
   Close the relevant game before installing or updating its plugin.
@@ -185,12 +195,39 @@ updated plugin is connected:
   event's `sequence` to deduplicate across snapshots. `eventSequence` is the
   latest event number. Gaps after reconnecting indicate events have aged out.
 
+The Telemetry Overview shows the connected game's telemetry API revision.
+Hover over it for the SDK release, the plugin's target API, the negotiated
+plugin API and the game's API revision included in the SDK headers. The game
+patch version is a separate field. The built-in browser API is version `v1`.
+
 The plugin subscribes to all 109 documented SDK 1.17 channel definitions and
 expands trailer channels up to the SDK limit. Channels are included when the
 game supplies a value, including real zeroes and false values. The SDK
 documentation in the download lists the meaning, unit and availability of
 each value. The `vehicle` object still provides the original dashboard units.
 Demo mode continues to supply the original simulated dashboard fields.
+
+### Local diagnostics
+
+In the tray app settings, select **Diagnostics → Record game telemetry locally**.
+Recording is off by default and the setting persists for your Windows account.
+Install the updated game plugin once for each game. After that, switching
+recording on or off takes effect during a running game within about a second.
+Recording works with the dashboard server stopped.
+
+Use **Open log folder** to find `ets2-telemetry.jsonl` and `ats-telemetry.jsonl`.
+Each game keeps the active file and two rotated files of up to 4 MiB each.
+The logs capture raw gameplay events and configuration changes, a sample of
+channels and configurations when recording starts and every 30 seconds when
+the game supplies frames, and rejected channel subscriptions. Records include
+the game's API versions, a session identifier and a UTC timestamp in Unix
+microseconds. Under heavy load or on a write failure, a `dropped` record
+reports loss once the plugin can write again.
+
+Log files stay in `%LOCALAPPDATA%\SCSTelemetryHub\logs` and are outside the
+dashboard API. They may include vehicle position, license plates and job
+details. Review the files before sharing them. An existing
+`gameplay-events.jsonl` from an older plugin can be kept or deleted separately.
 
 ## Run
 
@@ -216,14 +253,18 @@ dotnet run --project src/SCSTelemetryHub.Server -- --Telemetry:Demo=true --urls 
 In Visual Studio, you can also set `Telemetry__Demo=true` as an environment
 variable in the server's debug profile. Demo mode is off by default.
 
-Open the [dashboard picker](http://localhost:5180/dashboards.html) and choose
-the driving dashboard, compact phone view, tablet trip and job overview, or
-telemetry monitor. Demo mode includes a freight job to preview the tablet view.
+The tray app opens the [Telemetry overview](http://localhost:5180/dashboards/overview.html)
+by default. Use the [dashboard picker](http://localhost:5180/dashboards.html) for the driving and phone views,
+dedicated vehicle and trip views, the ten latest game events or the telemetry monitor.
+Demo mode includes a freight job and sample events.
 Each dashboard has a direct URL. With local network access enabled in setup,
 choose **Open on another device** in the picker for the network address and
-QR code. Different devices can use different dashboards for the same session.
-The driving views and trip overview use kilometres in ETS2 and miles in ATS.
-`/dashboard.html` redirects to `/dashboards/driving.html` for existing bookmarks.
+QR code. Use the same address for the dashboard and its WebSocket. The server
+accepts loopback and its own IP addresses, and browser WebSockets must come
+from the dashboard's origin. Different devices can use different dashboards for
+the same session.
+The dashboards follow the game's units where available.
+`/dashboard.html` redirects to the Telemetry overview for existing bookmarks.
 
 The built-in dashboards use the tray app’s language preference from
 `GET /api/v1/ui-language`. Refresh the page after changing that preference.

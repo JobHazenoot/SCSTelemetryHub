@@ -12,8 +12,26 @@
   <data name="ShowStatus" xml:space="preserve"><value>Status tonen</value></data>
   <data name="OpenDashboard" xml:space="preserve"><value>Dashboard openen</value></data>
   <data name="CopyUrl" xml:space="preserve"><value>URL kopiëren</value></data>
+  <data name="DashboardServer" xml:space="preserve"><value>Dashboardserver</value></data>
+  <data name="Games" xml:space="preserve"><value>Spellen</value></data>
+  <data name="Settings" xml:space="preserve"><value>Instellingen</value></data>
+  <data name="Help" xml:space="preserve"><value>Help</value></data>
+  <data name="GitHubReleases" xml:space="preserve"><value>GitHub Releases</value></data>
+  <data name="LaunchGame" xml:space="preserve"><value>{0} starten</value></data>
+  <data name="LaunchingGame" xml:space="preserve"><value>{0} wordt gestart…</value></data>
   <data name="Exit" xml:space="preserve"><value>Afsluiten</value></data>
   <data name="InstallPlugin" xml:space="preserve"><value>Plugin installeren</value></data>
+  <data name="PluginNeedsStandardUser" xml:space="preserve"><value>Open SCS Telemetry Hub normaal via het Startmenu om plugins met je eigen Windows-rechten te installeren.</value></data>
+  <data name="ReplaceExistingPlugin" xml:space="preserve"><value>De bestaande plugin voor {0} wordt niet door deze app beheerd. Wil je de plugin vervangen en het beheer overnemen?</value></data>
+  <data name="RemoveManagedPlugins" xml:space="preserve"><value>Beheerde plugins verwijderen…</value></data>
+  <data name="InvalidPluginReceipt" xml:space="preserve"><value>De gegevens van de geïnstalleerde plugins konden niet worden gelezen.</value></data>
+  <data name="Diagnostics" xml:space="preserve"><value>Diagnostiek</value></data>
+  <data name="EnableDiagnostics" xml:space="preserve"><value>Speltelemetrie lokaal vastleggen</value></data>
+  <data name="OpenDiagnosticsFolder" xml:space="preserve"><value>Logmap openen</value></data>
+  <data name="BuiltForApi" xml:space="preserve"><value>SCS SDK {0} · Plugin-API {1} · Dashboard-API {2}</value></data>
+  <data name="ConfirmRemovePlugins" xml:space="preserve"><value>Wil je de door SCS Telemetry Hub beheerde gameplugins verwijderen? Sluit ETS2 en ATS eerst.</value></data>
+  <data name="ManagedPluginsRemoved" xml:space="preserve"><value>Er zijn geen beheerde plugins meer om te verwijderen.</value></data>
+  <data name="ManagedPluginsNotRemoved" xml:space="preserve"><value>Sommige plugins konden niet worden verwijderd. Sluit de spellen en controleer of je account schrijfrechten heeft op de spelmappen.</value></data>
   <data name="UpdatePlugin" xml:space="preserve"><value>Plugin bijwerken</value></data>
   <data name="Browse" xml:space="preserve"><value>Map kiezen…</value></data>
   <data name="ChooseGameFolder" xml:space="preserve"><value>Kies de hoofdmap van {0}</value></data>
@@ -49,10 +67,6 @@
   <data name="Language" xml:space="preserve"><value>Taal</value></data>
   <data name="WindowsLanguage" xml:space="preserve"><value>Windows-taal</value></data>
   <data name="LanguageSaved" xml:space="preserve"><value>Taal opgeslagen. Sluit de tray-app af en open hem opnieuw om de taal toe te passen.</value></data>
-  <data name="SetupNotFound" xml:space="preserve"><value>{0}: niet gevonden. Kies bij een afwijkende installatie de spelmap in de tray-app.</value></data>
-  <data name="SetupInstalled" xml:space="preserve"><value>{0}: plugin geïnstalleerd.</value></data>
-  <data name="SetupUpToDate" xml:space="preserve"><value>{0}: plugin is al bijgewerkt.</value></data>
-  <data name="SetupSkipped" xml:space="preserve"><value>{0}: plugin overgeslagen.</value></data>
   <data name="StartWithWindows" xml:space="preserve"><value>Start de tray-app en server wanneer ik me aanmeld bij Windows</value></data>
   <data name="StartupPathTooLong" xml:space="preserve"><value>Het pad naar de app is te lang om automatisch opstarten in te stellen.</value></data>
   <data name="CheckUpdates" xml:space="preserve"><value>Controleren op updates…</value></data>

@@ -3,11 +3,14 @@ param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string] $Version = ([xml](Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../Directory.Build.props'))).Project.PropertyGroup.VersionPrefix,
     [string] $CMake,
-    [string] $InnoCompiler
+    [string] $InnoCompiler,
+    [string] $OutputDirectory
 )
 
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
+$output = if ($OutputDirectory) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory) }
+    else { Join-Path $repository 'out/setup' }
 
 function Invoke-Checked {
     param([string] $Executable, [string[]] $Arguments)
@@ -73,7 +76,6 @@ try {
     Invoke-Checked $CMake @('--preset', 'windows-x64')
     Invoke-Checked $CMake @('--build', '--preset', 'windows-x64-release')
 
-    $output = Join-Path $repository 'out/setup'
     # Separate staging directories keep stale or framework-dependent files out of the setup.
     $payload = Join-Path $output ('payload-' + [guid]::NewGuid().ToString('N'))
     $serverPayload = Join-Path $payload 'server'

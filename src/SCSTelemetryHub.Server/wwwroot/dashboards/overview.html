@@ -15,6 +15,10 @@
             <div class="top-actions">
                 <span class="game-profile" id="profile"></span>
                 <span class="overview-meta"><span data-text="gameVersion">Game version</span> <b class="digits" id="game-version">—</b></span>
+                <span class="overview-meta" id="sdk-versions" hidden>
+                    <span data-text="gameTelemetryApi">Game telemetry API</span>
+                    <b class="digits" id="game-telemetry-api">—</b>
+                </span>
                 <span class="overview-meta"><span data-text="systemTime">System time</span> <time class="digits" id="system-time">—</time></span>
                 <div class="status" id="status" role="status"><span>Connecting…</span></div>
             </div>
@@ -23,93 +27,19 @@
             <h1 class="sr-only" data-text="overview">Telemetry overview</h1>
             <div class="overview-grid">
                 <div class="overview-column">
-                    <section class="panel overview-panel">
-                        <h2 data-text="speed">Speed</h2>
-                        <div class="speed-layout overview-speed">
-                            <div class="speed-cluster">
-                                <div class="gauge" id="gauge">
-                                    <span class="gauge-marker" aria-hidden="true"></span>
-                                    <div class="gauge-face">
-                                        <strong class="speed-value digits" id="speed">—</strong>
-                                        <span class="speed-unit" id="speed-unit">km/h</span>
-                                        <dl class="measure gauge-gear">
-                                            <dt class="sr-only" data-text="gear">Gear</dt>
-                                            <dd class="digits" id="gear">—</dd>
-                                        </dl>
-                                    </div>
-                                    <div class="gauge-scale digits" aria-hidden="true"><span>0</span><span id="rpm-limit">2,500</span></div>
-                                    <span class="gauge-rpm digits" id="rpm">—</span>
-                                </div>
-                                <div class="overview-turns">
-                                    <span class="indicator" role="img" id="left" data-label="left" aria-label="Left indicator">◀</span>
-                                    <span class="indicator" role="img" id="right" data-label="right" aria-label="Right indicator">▶</span>
-                                </div>
-                            </div>
-                            <div class="speed-aside">
-                                <div class="sign" role="group" data-label="limit" aria-label="Speed limit">
-                                    <b class="digits" id="limit">—</b><span id="limit-unit">km/h</span>
-                                </div>
-                                <div class="overview-cruise-slot">
-                                    <div class="overview-cruise" id="cruise-readout" hidden>
-                                        <span class="overview-metric-icon signal-cruise" id="cruise-icon" role="img"></span>
-                                        <strong class="digits" id="cruise"></strong>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <ul class="signals" id="signal-readouts" data-label="signals" aria-label="Signals and warnings"></ul>
-                    </section>
-                    <section class="panel overview-panel">
-                        <h2 data-text="tanks">Tanks and consumption</h2>
-                        <dl id="tank-readouts"></dl>
-                    </section>
-                    <section class="panel overview-panel">
-                        <h2 data-text="axles">Wheels and axles</h2>
-                        <dl id="axle-readouts"></dl>
-                    </section>
+                    <div data-panel="instruments"></div>
+                    <div data-panel="tanks"></div>
+                    <div data-panel="axles"></div>
                 </div>
                 <div class="overview-column">
-                    <section class="panel overview-panel">
-                        <h2 data-text="systems">Vehicle systems</h2>
-                        <dl id="system-readouts"></dl>
-                    </section>
-                    <section class="panel overview-panel">
-                        <h2 data-text="route">Route</h2>
-                        <p id="route-destination" class="overview-destination">—</p>
-                        <dl id="route-readouts"></dl>
-                    </section>
-                    <section class="panel overview-panel">
-                        <h2 data-text="currentJob">Current job</h2>
-                        <p id="job-name" class="overview-destination">—</p>
-                        <dl id="job-readouts"></dl>
-                    </section>
+                    <div data-panel="systems"></div>
+                    <div data-panel="route"></div>
+                    <div data-panel="job"></div>
                 </div>
                 <div class="overview-column">
-                    <section class="panel overview-panel">
-                        <h2 data-text="vehicle">Vehicle</h2>
-                        <p id="vehicle-name" class="overview-destination">—</p>
-                        <dl id="vehicle-readouts"></dl>
-                    </section>
-                    <section class="panel overview-panel overview-condition">
-                        <h2 data-text="condition">Wear and damage</h2>
-                        <h3 data-text="wear">Vehicle wear</h3>
-                        <dl id="wear-readouts"></dl>
-                        <h3 data-text="firstTrailerWear">First trailer wear</h3>
-                        <dl id="trailer-readouts"></dl>
-                        <h3 data-text="damageHeading">Damage</h3>
-                        <dl id="damage-readouts"></dl>
-                    </section>
-                    <section class="panel overview-panel" aria-labelledby="events-title">
-                        <h2 class="overview-events-heading">
-                            <span id="events-title" data-text="recentEvents">Recent game events</span>
-                            <span class="overview-event-count digits">
-                                <span class="sr-only" data-text="eventSequence">Latest event number</span>
-                                <span id="event-sequence">—</span>
-                            </span>
-                        </h2>
-                        <p id="events-empty" class="overview-events-empty" data-text="noEventData">Event data unavailable</p>
-                        <ul id="event-readouts" class="overview-event-list" hidden></ul>
-                    </section>
+                    <div data-panel="vehicle"></div>
+                    <div data-panel="condition"></div>
+                    <div data-panel="events"></div>
                 </div>
             </div>
         </main>
