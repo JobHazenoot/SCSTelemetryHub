@@ -62,7 +62,10 @@ internal sealed partial class HubTray : ApplicationContext
         _checkUpdates.Click += async (_, _) => await CheckUpdatesAsync(interactive: true);
         _downloadUpdate.Click += (_, _) => OpenUpdate();
         var help = new ToolStripMenuItem(T("Help"));
-        help.DropDownItems.Add(T("GitHubReleases"), null, (_, _) => OpenReleases());
+        const string guides = ReleaseUpdates.RepositoryPage + "/blob/main/docs/";
+        help.DropDownItems.Add(T("UserGuide"), null, (_, _) => OpenHelpLink(guides + "user-guide.md"));
+        help.DropDownItems.Add(T("DashboardGuide"), null, (_, _) => OpenHelpLink(guides + "dashboard-guide.md"));
+        help.DropDownItems.Add(T("GitHubReleases"), null, (_, _) => OpenHelpLink(ReleaseUpdates.ReleasesPage));
         help.DropDownItems.Add(T("RemoveManagedPlugins"), null, (_, _) => RemoveManagedPlugins());
         _menu.Items.Add(help);
         _menu.Items.Add(new ToolStripSeparator());
@@ -158,8 +161,8 @@ internal sealed partial class HubTray : ApplicationContext
                 { UseShellExecute = true })?.Dispose());
     }
 
-    private void OpenReleases() => ShowAction(() => Process.Start(
-        new ProcessStartInfo(ReleaseUpdates.ReleasesPage) { UseShellExecute = true })?.Dispose());
+    private void OpenHelpLink(string url) => ShowAction(() => Process.Start(
+        new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose());
 
     private ToolStripMenuItem CreateLanguageMenu()
     {

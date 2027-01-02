@@ -16,6 +16,8 @@
   <data name="Games" xml:space="preserve"><value>Spellen</value></data>
   <data name="Settings" xml:space="preserve"><value>Instellingen</value></data>
   <data name="Help" xml:space="preserve"><value>Help</value></data>
+  <data name="UserGuide" xml:space="preserve"><value>Gebruikershandleiding</value></data>
+  <data name="DashboardGuide" xml:space="preserve"><value>Dashboardhandleiding</value></data>
   <data name="GitHubReleases" xml:space="preserve"><value>GitHub Releases</value></data>
   <data name="LaunchGame" xml:space="preserve"><value>{0} starten</value></data>
   <data name="LaunchingGame" xml:space="preserve"><value>{0} wordt gestart…</value></data>

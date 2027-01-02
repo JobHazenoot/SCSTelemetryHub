@@ -13,6 +13,11 @@ scratch as a modern successor to legacy telemetry web servers.
 [Download the Windows x64 installer from GitHub Releases](https://github.com/JobHazenoot/SCSTelemetryHub/releases/latest).
 The installer includes the .NET runtime.
 
+## Guides
+
+- [User guide](docs/user-guide.md) for installing and using SCS Telemetry Hub.
+- [Dashboard development guide](docs/dashboard-guide.md) for building a dashboard, with a working HTML example.
+
 ## Status
 
 The project is in its initial foundation phase. The repository currently
@@ -51,7 +56,7 @@ Windows x64 does not require the .NET SDK, runtime or Visual Studio.
 - Visual Studio 2026 with ASP.NET and C++ desktop workloads
 - .NET 11 SDK (the applications target .NET 10)
 - CMake support for Visual Studio
-- Node.js LTS later, when the dashboard implementation starts
+- Node.js 24 to run the dashboard browser tests
 
 ## Build
 

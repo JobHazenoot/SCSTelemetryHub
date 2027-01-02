@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SCS Telemetry Hub · Speed example</title>
+    <style>
+        :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+        body { margin: 0; background: #14171a; color: #f0f3f5; }
+        main { max-width: 24rem; margin: 12vh auto 0; padding: 1.5rem; }
+        h1 { font-size: 1.2rem; }
+        #speed { display: block; color: #ffae00; font-size: clamp(2.5rem, 12vw, 4.5rem); font-variant-numeric: tabular-nums; }
+        #status { color: #b7c3cb; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1 id="heading">Speed</h1>
+        <output id="speed" aria-labelledby="heading" aria-live="off">—</output>
+        <p><span id="indicator-label">Left indicator</span> <strong id="indicator">—</strong></p>
+        <p id="status" role="status">Connecting…</p>
+    </main>
+    <script type="module">
+        const messages = {
+            en: { speed: 'Speed', left: 'Left indicator', on: 'On', off: 'Off', demo: 'Demo mode',
+                live: 'Live', paused: 'Paused', vehicle: 'Load a vehicle in the game', waiting: 'Waiting for the game',
+                offline: 'Telemetry server unavailable' },
+            nl: { speed: 'Snelheid', left: 'Richtingaanwijzer links', on: 'Aan', off: 'Uit', demo: 'Demomodus',
+                live: 'Live', paused: 'Gepauzeerd', vehicle: 'Laad een voertuig in het spel', waiting: 'Wachten op het spel',
+                offline: 'Telemetrieserver onbereikbaar' }
+        };
+        let language = 'en';
+        try {
+            const response = await fetch('/api/v1/ui-language', { signal: AbortSignal.timeout(1500) });
+            if (response.ok && (await response.json()).language === 'nl') language = 'nl';
+        } catch { }
+        const text = messages[language];
+        const number = new Intl.NumberFormat(language, { maximumFractionDigits: 0 });
+        const speed = document.getElementById('speed');
+        const indicator = document.getElementById('indicator');
+        const status = document.getElementById('status');
+        document.documentElement.lang = language;
+        document.getElementById('heading').textContent = text.speed;
+        document.getElementById('indicator-label').textContent = text.left;
+
+        function render(snapshot) {
+            const vehicle = snapshot?.connected === true ? snapshot.vehicle : null;
+            const miles = snapshot?.units?.miles ?? (snapshot?.game === 2);
+            const value = vehicle?.speedKph;
+            speed.textContent = Number.isFinite(value)
+                ? number.format(Math.abs(value) * (miles ? 0.6213711922 : 1)) + (miles ? ' mph' : ' km/h')
+                : '—';
+            const left = vehicle?.leftIndicator;
+            indicator.textContent = typeof left === 'boolean' ? text[left ? 'on' : 'off'] : '—';
+            const state = !snapshot ? 'offline' : !snapshot.connected ? 'waiting' : snapshot.simulated ? 'demo'
+                : snapshot.paused ? 'paused' : vehicle ? 'live' : 'vehicle';
+            if (status.textContent !== text[state]) status.textContent = text[state];
+        }
+
+        async function poll() {
+            try {
+                const response = await fetch('/api/v1/telemetry', {
+                    cache: 'no-store', signal: AbortSignal.timeout(1500)
+                });
+                if (!response.ok) throw new Error('Telemetry unavailable');
+                render(await response.json());
+            } catch {
+                render(null);
+            } finally {
+                setTimeout(poll, 500);
+            }
+        }
+        poll();
+    </script>
+</body>
+</html>

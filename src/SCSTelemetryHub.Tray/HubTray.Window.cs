@@ -98,7 +98,7 @@ internal sealed partial class HubTray
             LinkArea = new LinkArea(helpPrefix.Length, releases.Length),
             Margin = new Padding(3, 10, 3, 3)
         };
-        help.LinkClicked += (_, _) => OpenReleases();
+        help.LinkClicked += (_, _) => OpenHelpLink(ReleaseUpdates.ReleasesPage);
         settings.Controls.Add(help);
         layout.Controls.Add(settings);
 
